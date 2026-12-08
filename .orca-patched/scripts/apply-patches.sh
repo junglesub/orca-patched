@@ -17,8 +17,8 @@ fi
 
 GIT_COMMITTER_DATE="$(git log -1 --format=%cI HEAD)"
 export GIT_COMMITTER_DATE
-export GIT_COMMITTER_NAME='Orca Tuned'
-export GIT_COMMITTER_EMAIL='orca-tuned@users.noreply.github.com'
+export GIT_COMMITTER_NAME='Orca Patched'
+export GIT_COMMITTER_EMAIL='orca-patched@users.noreply.github.com'
 
 while IFS= read -r patch; do
   echo "Applying $(basename "$patch")"

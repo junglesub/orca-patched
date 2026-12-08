@@ -1,6 +1,6 @@
 # Windows install checklist
 
-Run these in the separate Windows environment (VM) before switching the main PC. The fork builds are unsigned, so the switch from official Orca is a one-time manual install; after that, Orca Tuned updates itself from this fork's latest release.
+Run these in the separate Windows environment (VM) before switching the main PC. The fork builds are unsigned, so the switch from official Orca is a one-time manual install; after that, Orca Patched updates itself from this fork's latest release.
 
 ## 1. Prepare the official baseline
 
@@ -8,10 +8,10 @@ Run these in the separate Windows environment (VM) before switching the main PC.
 - [ ] Create a dummy project with a Git repository that has a few commits on a branch, open it as a workspace, and change a couple of settings (theme, a keybinding).
 - [ ] Note the install folder (default `%LOCALAPPDATA%\Programs\Orca`) and that the profile is in `%APPDATA%\Orca`.
 
-## 2. Switch to Orca Tuned (manual, one time)
+## 2. Switch to Orca Patched (manual, one time)
 
 - [ ] Quit Orca.
-- [ ] Download `orca-windows-setup.exe` from the fork's latest release: https://github.com/junglesub/orca-tuned/releases/latest
+- [ ] Download `orca-windows-setup.exe` from the fork's latest release: https://github.com/junglesub/orca-patched/releases/latest
 - [ ] Run it. SmartScreen warns because the installer is unsigned: **More info → Run anyway**.
 - [ ] It installs over the official app (same `appId` `com.stablyai.orca`, same name and install scope). Confirm only one Orca is listed in **Settings → Apps**.
 
@@ -20,7 +20,7 @@ Run these in the separate Windows environment (VM) before switching the main PC.
 - [ ] The dummy workspace and the changed settings are still there.
 - [ ] The version shown in the app (Settings or About) is the fork release version.
 - [ ] In Source Control, the **Commits** section at the bottom of Changes is folded; opening it lists the branch commits with graph lanes. Picking a commit shows its files, and **Graph** opens the full Git Graph tab.
-- [ ] **Check for updates** says Orca is up to date (it now reads `junglesub/orca-tuned`).
+- [ ] **Check for updates** says Orca is up to date (it now reads `junglesub/orca-patched`).
 
 ## 4. First fork-to-fork auto-update
 
@@ -37,7 +37,7 @@ Wait for the next upstream stable release to be published here (or ask for a tes
 
 ## Going back to official Orca
 
-Install the official installer over Orca Tuned. Official builds pin the SignPath signer, so from then on only official releases install automatically.
+Install the official installer over Orca Patched. Official builds pin the SignPath signer, so from then on only official releases install automatically.
 
 ## Results
 
