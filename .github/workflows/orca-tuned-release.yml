@@ -4,8 +4,16 @@ name: Orca Tuned release
 # unsigned Windows x64 installer as this fork's latest GitHub Release. Installed Orca Tuned apps
 # check https://github.com/junglesub/orca-tuned/releases/latest/download/latest.yml for updates.
 # A failed apply, check or build publishes nothing and keeps the previous release as latest.
+# A push to main that changes the patches or this pipeline runs the checks and the Windows build;
+# it publishes only when the fork does not have that upstream release yet.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "patches/**"
+      - ".orca-tuned/scripts/**"
+      - ".github/workflows/orca-tuned-release.yml"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -37,6 +45,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       build: ${{ steps.resolve.outputs.build }}
+      publish: ${{ steps.resolve.outputs.publish }}
       tag: ${{ steps.resolve.outputs.tag }}
       version: ${{ steps.resolve.outputs.version }}
       upstream_sha: ${{ steps.resolve.outputs.upstream_sha }}
@@ -48,6 +57,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_TAG: ${{ inputs.tag }}
           REPLACE_EXISTING: ${{ inputs.replace_existing && 'true' || 'false' }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           if [[ -n "$REQUESTED_TAG" ]]; then
@@ -73,17 +83,31 @@ jobs:
             exit 1
           fi
 
-          build=true
+          publish=true
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
             if [[ "$REPLACE_EXISTING" == true ]]; then
               echo "::notice::$tag is already released here; rebuilding it because replace_existing is set."
             else
-              echo "::notice::$tag is already released here; nothing to do."
-              build=false
+              publish=false
             fi
           fi
-          fork_latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)"
-          if [[ "$build" == true && -n "$fork_latest" && "$fork_latest" != "$tag" ]]; then
+          # A push checks the patches against the release even when it is already published.
+          build="$publish"
+          if [[ "$EVENT_NAME" == push ]]; then
+            build=true
+          fi
+          if [[ "$build" == false ]]; then
+            echo "::notice::$tag is already released here; nothing to do."
+          elif [[ "$publish" == false ]]; then
+            echo "::notice::$tag is already released here; running the checks and the build without publishing."
+          fi
+          # gh prints the error body on stdout when the fork has no release yet, so keep only a tag.
+          fork_latest=""
+          if latest_json="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null)" \
+            && [[ "$latest_json" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            fork_latest="$latest_json"
+          fi
+          if [[ "$publish" == true && -n "$fork_latest" && "$fork_latest" != "$tag" ]]; then
             newest="$(printf '%s\n%s\n' "${fork_latest#v}" "${tag#v}" | sort -V | tail -1)"
             if [[ "$newest" != "${tag#v}" ]]; then
               echo "::error::$tag is older than the fork's latest release $fork_latest; installed apps would never update to it."
@@ -93,12 +117,13 @@ jobs:
 
           {
             echo "build=$build"
+            echo "publish=$publish"
             echo "tag=$tag"
             echo "version=${tag#v}"
             echo "upstream_sha=$upstream_sha"
             echo "replace=$REPLACE_EXISTING"
           } >>"$GITHUB_OUTPUT"
-          echo "Upstream $tag at $upstream_sha; fork latest: ${fork_latest:-none}; build: $build" >>"$GITHUB_STEP_SUMMARY"
+          echo "Upstream $tag at $upstream_sha; fork latest: ${fork_latest:-none}; build: $build; publish: $publish" >>"$GITHUB_STEP_SUMMARY"
 
   verify:
     needs: detect
@@ -362,7 +387,7 @@ jobs:
 
   publish:
     needs: [detect, verify, build-windows]
-    if: needs.detect.outputs.build == 'true'
+    if: needs.detect.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

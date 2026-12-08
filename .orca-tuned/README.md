@@ -36,16 +36,16 @@ Only one fork can be created, so [`junglesub/orca-tuned`](https://github.com/jun
 
 ## Release pipeline
 
-| Path                                           | Role                                                                                                                                                                             |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `patches/0001-restore-inline-mini-graph.patch` | The Commits mini graph, exported from `feat/restore-inline-mini-graph`.                                                                                                          |
-| `patches/9001-fork-windows-updates.patch`      | Fork-only release settings, never sent upstream. Points stable/RC app updates at this fork's releases and builds Windows unsigned (no `publisherName`, no updater signer check). |
-| `.orca-tuned/scripts/apply-patches.sh`         | Applies `patches/*.patch` in file-name order with a fixed committer, so every job gets the same build commit SHA.                                                                |
-| `.github/workflows/orca-tuned-release.yml`     | Every 6 hours (and on manual dispatch) builds the latest upstream stable release with the patches and publishes it as this fork's latest release.                                |
+| Path                                           | Role                                                                                                                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `patches/0001-restore-inline-mini-graph.patch` | The Commits mini graph, exported from `feat/restore-inline-mini-graph`.                                                                                                                                                               |
+| `patches/9001-fork-windows-updates.patch`      | Fork-only release settings, never sent upstream. Points stable/RC app updates at this fork's releases and builds Windows unsigned (no `publisherName`, no updater signer check).                                                      |
+| `.orca-tuned/scripts/apply-patches.sh`         | Applies `patches/*.patch` in file-name order with a fixed committer, so every job gets the same build commit SHA.                                                                                                                     |
+| `.github/workflows/orca-tuned-release.yml`     | Every 6 hours, on pushes to `main` that change `patches/`, `.orca-tuned/scripts/` or the workflow, and on manual dispatch, builds the latest upstream stable release with the patches and publishes it as this fork's latest release. |
 
 Workflow jobs:
 
-1. `detect` reads `stablyai/orca` `releases/latest`. It stops if the fork already has that tag, and refuses a tag older than the fork's latest release.
+1. `detect` reads `stablyai/orca` `releases/latest` and refuses a tag older than the fork's latest release. If the fork already has that tag, a scheduled or manual run stops, and a push runs the checks and the Windows build without publishing.
 2. `verify` (Ubuntu) applies the patches, runs `pnpm typecheck` and the unit tests for `source-control`, `src/main/updater`, `src/shared/updater` and the Windows packaging config.
 3. `build-windows` (windows-2022) applies the patches, runs `pnpm build:release`, checks that the mini graph and the fork update source are in the build, and packages `orca-windows-setup.exe`, its blockmap and `latest.yml`. It then reuses the orcad template (the server SSH and managed hosts get) from the official installer of the same version and rebuilds only the installer around it; if that fails, it publishes the build without the template and says so in the release notes. Finally it checks that `latest.yml` has the right version and `vendor.daemonProtocolVersion`, and that `app-update.yml` points at `junglesub/orca-tuned` without a `publisherName`.
 4. `publish` rebuilds the same build commit, pushes it as tag `vX.Y.Z` (falling back to tagging `main` if the push is refused), creates the release with `--latest`, and confirms `releases/latest/download/latest.yml` serves the new version.
