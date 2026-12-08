@@ -1,0 +1,647 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: junglesub <junglesubmarine@gmail.com>
+Date: Tue, 8 Dec 2026 17:13:35 +0900
+Subject: [PATCH] feat(source-control): restore the inline Commits mini graph
+ under Changes
+
+Restores the collapsible Commits section at the bottom of the Source
+Control list beside the scope menu. It draws the branch's recent commits
+with graph lanes from the shared history page, read only while the
+section is open and on screen, and picking a commit selects it in the
+scope menu. The header Graph button opens Git Graph.
+
+Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../source-control/listing/section-header.tsx |  11 +-
+ .../panel/commits-section-key.ts              |   1 +
+ .../source-control/panel/commits-section.tsx  | 251 ++++++++++++++++++
+ .../source-control/panel/panel-content.tsx    |   5 +-
+ .../source-control/panel/panel-ready.tsx      |  26 +-
+ .../panel/use-panel-foundation.ts             |   9 +-
+ .../panel/use-panel-view-state.ts             |   7 +-
+ src/renderer/src/i18n/locales/de.json         |   4 +-
+ src/renderer/src/i18n/locales/en.json         |   4 +-
+ src/renderer/src/i18n/locales/es.json         |   4 +-
+ src/renderer/src/i18n/locales/fr.json         |   4 +-
+ src/renderer/src/i18n/locales/ja.json         |   4 +-
+ src/renderer/src/i18n/locales/ko.json         |   4 +-
+ src/renderer/src/i18n/locales/pt.json         |   4 +-
+ src/renderer/src/i18n/locales/ru.json         |   4 +-
+ src/renderer/src/i18n/locales/tr.json         |   4 +-
+ src/renderer/src/i18n/locales/zh-Hant.json    |   4 +-
+ src/renderer/src/i18n/locales/zh.json         |   4 +-
+ 18 files changed, 333 insertions(+), 21 deletions(-)
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
+
+diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
+index 3e368184..4bd0c8c0 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
+@@ -16,7 +16,8 @@ export function SectionHeader({
+   actions
+ }: {
+   label: string
+-  count: number
++  /** Omitted while unknown, e.g. a collapsed section that has not loaded. */
++  count?: number
+   /** Spells out what the count measures — e.g. files changed against a compare base. */
+   countTitle?: string
+   conflictCount?: number
+@@ -50,9 +51,11 @@ export function SectionHeader({
+                 {label}
+               </span>
+               {/* Use title only; aria-label here would replace the parent toggle's accessible name. */}
+-              <span className="shrink-0 text-[11px] font-medium tabular-nums" title={countTitle}>
+-                {count}
+-              </span>
++              {count === undefined ? null : (
++                <span className="shrink-0 text-[11px] font-medium tabular-nums" title={countTitle}>
++                  {count}
++                </span>
++              )}
+               <ChevronDown
+                 className={cn(
+                   'size-3.5 shrink-0 transition-transform',
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts
+new file mode 100644
+index 00000000..f70a5ad2
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts
+@@ -0,0 +1 @@
++export const COMMITS_SECTION_KEY = 'history'
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
+new file mode 100644
+index 00000000..714d498e
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
+@@ -0,0 +1,251 @@
++import React, { useCallback, useEffect, useMemo, useRef } from 'react'
++import { useKeepFloatingTerminalTriggerClear } from '@/components/floating-terminal/trigger/floating-terminal-trigger-keep-clear'
++import { Button } from '@/components/ui/button'
++import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
++import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
++import { cn } from '@/lib/class-names'
++import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
++import {
++  buildDefaultGitHistoryColorMap,
++  buildGitHistoryViewModels,
++  type GitHistoryItemViewModel
++} from '../../../../../../shared/git/history/git-history-graph'
++import type {
++  GitHistoryItem,
++  GitHistoryItemRef
++} from '../../../../../../shared/git/history/git-history-types'
++import { dedupeRemoteTrackingRefs } from '../../../../../../shared/git/history/git-history-ref-display'
++import { GitHistoryGraphSvg, graphColor } from '../sync/git-history-graph-svg'
++import {
++  GitHistoryCommitContextMenu,
++  type GitHistoryCommitAction
++} from '../sync/git-history-commit-context-menu'
++import { SectionHeader } from '../listing/section-header'
++import { ALL_CHANGES_SCOPE, commitScopeFromPage, shortCommitId } from './change-scope'
++import { commitMetaLine } from './change-scope-menu'
++import { useSectionOnScreen } from './section-viewport-presence'
++import { useSourceControlScope } from './worktree-scope'
++import type { SourceControlPanelModel } from './use-panel-model'
++
++import { COMMITS_SECTION_KEY } from './commits-section-key'
++
++function RefBadge({ itemRef }: { itemRef: GitHistoryItemRef }): React.JSX.Element {
++  const color = itemRef.color ? graphColor(itemRef.color) : undefined
++  return (
++    <span
++      className="max-w-[8rem] truncate rounded-full border border-border px-1.5 py-0.5 text-2xs leading-none text-muted-foreground"
++      style={color ? { borderColor: color, color } : undefined}
++      title={itemRef.name}
++    >
++      {itemRef.name}
++    </span>
++  )
++}
++
++function CommitRow({
++  viewModel,
++  selected,
++  preserveRefIds,
++  onSelect,
++  onCommitAction
++}: {
++  viewModel: GitHistoryItemViewModel
++  selected: boolean
++  preserveRefIds?: readonly string[]
++  onSelect: () => void
++  onCommitAction: (action: GitHistoryCommitAction, item: GitHistoryItem) => void
++}): React.JSX.Element {
++  const t = useTranslate()
++  const intlLocale = useIntlLocale()
++  const item = viewModel.historyItem
++  const refs = dedupeRemoteTrackingRefs(item.references ?? [], { preserveRefIds })
++  return (
++    <ContextMenu>
++      <Tooltip>
++        <TooltipTrigger asChild>
++          <ContextMenuTrigger asChild>
++            <button
++              type="button"
++              aria-pressed={selected}
++              aria-label={t(
++                'auto.components.right.sidebar.SourceControl.commitsSectionShowCommit',
++                'Show changes in commit {{value0}}: {{value1}}',
++                { value0: shortCommitId(item), value1: item.subject }
++              )}
++              data-testid="source-control-commits-row"
++              className={cn(
++                'grid h-6 w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 px-3 text-left text-xs outline-none transition-colors hover:bg-accent/40 focus-visible:bg-accent/40',
++                selected && 'bg-accent text-accent-foreground hover:bg-accent'
++              )}
++              onClick={onSelect}
++            >
++              <GitHistoryGraphSvg viewModel={viewModel} />
++              <span className="min-w-0 truncate">{item.subject}</span>
++              {refs.length > 0 ? (
++                <span className="flex shrink-0 items-center gap-1 overflow-hidden">
++                  {refs.slice(0, 2).map((ref) => (
++                    <RefBadge key={ref.id} itemRef={ref} />
++                  ))}
++                  {refs.length > 2 ? (
++                    <span className="text-2xs leading-none text-muted-foreground">
++                      +{refs.length - 2}
++                    </span>
++                  ) : null}
++                </span>
++              ) : null}
++            </button>
++          </ContextMenuTrigger>
++        </TooltipTrigger>
++        <TooltipContent
++          side="top"
++          collisionPadding={8}
++          className="max-w-[min(76ch,var(--radix-tooltip-content-available-width))] break-words whitespace-pre-wrap"
++        >
++          {item.message || item.subject}
++          <div className="text-muted-foreground">{commitMetaLine(item, intlLocale)}</div>
++        </TooltipContent>
++      </Tooltip>
++      <GitHistoryCommitContextMenu item={item} onAction={onCommitAction} />
++    </ContextMenu>
++  )
++}
++
++/** The current branch's recent commits as a mini graph; picking one switches the change scope to it. */
++export function SourceControlCommitsSection({
++  model,
++  graphControl
++}: {
++  model: SourceControlPanelModel
++  graphControl: React.ReactNode
++}): React.JSX.Element {
++  const t = useTranslate()
++  const embedded = useSourceControlScope() !== null
++  const {
++    changeScope,
++    collapsedSections,
++    fileListScrollElement,
++    gitHistoryState,
++    handleCommitAction,
++    refreshGitHistory,
++    setChangeScope,
++    setCommitsSectionOnScreen,
++    toggleSection
++  } = model
++  const collapsed = collapsedSections.has(COMMITS_SECTION_KEY)
++  // Folder cards scroll with the workspace pane, not the panel's own scroller.
++  const [observeOnScreen, onScreen] = useSectionOnScreen(
++    embedded ? 'viewport' : fileListScrollElement
++  )
++  const dockRef = useRef<HTMLDivElement | null>(null)
++  const sectionRef = useCallback(
++    (node: HTMLDivElement | null) => {
++      dockRef.current = node
++      observeOnScreen(node)
++    },
++    [observeOnScreen]
++  )
++  // Docked at the sidebar's bottom edge, where the floating terminal button rests by default.
++  useKeepFloatingTerminalTriggerClear(dockRef, !embedded)
++  useEffect(() => {
++    setCommitsSectionOnScreen(onScreen)
++  }, [onScreen, setCommitsSectionOnScreen])
++
++  const result = gitHistoryState.result
++  const viewModels = useMemo(
++    () =>
++      result
++        ? buildGitHistoryViewModels(
++            result.items,
++            buildDefaultGitHistoryColorMap(result),
++            result.currentRef,
++            result.remoteRef,
++            result.baseRef
++          )
++        : [],
++    [result]
++  )
++  const preserveRefIds = useMemo(
++    () => (result?.baseRef ? [result.baseRef.id] : undefined),
++    [result]
++  )
++  const selectedId = changeScope.kind === 'commit' ? changeScope.commit.id : null
++
++  let status: string | null = null
++  if (gitHistoryState.status === 'error' && !result) {
++    status = t(
++      'auto.components.right.sidebar.SourceControl.scopeCommitsFailed',
++      "Couldn't load commits."
++    )
++  } else if (!result) {
++    status = t(
++      'auto.components.right.sidebar.SourceControl.scopeLoadingCommits',
++      'Loading commits…'
++    )
++  } else if (viewModels.length === 0) {
++    status = result.branch
++      ? t(
++          'auto.components.right.sidebar.SourceControl.scopeNoBranchCommitsYet',
++          'No commits on this branch yet'
++        )
++      : t('auto.components.right.sidebar.SourceControl.scopeNoCommitsYet', 'No commits yet')
++  }
++
++  return (
++    <div
++      ref={sectionRef}
++      data-testid="source-control-commits-section"
++      className={cn(
++        'mt-auto shrink-0 border-t border-border',
++        // Docked as reference context while the file list scrolls above it.
++        !embedded && 'sticky bottom-0 z-10 bg-sidebar'
++      )}
++    >
++      <SectionHeader
++        label={t('auto.components.right.sidebar.SourceControl.commitsSection', 'Commits')}
++        count={result && !collapsed ? result.items.length : undefined}
++        isCollapsed={collapsed}
++        onToggle={() => toggleSection(COMMITS_SECTION_KEY)}
++        actions={graphControl}
++      />
++      {collapsed ? null : status ? (
++        <div className="flex items-center gap-2 px-4 py-2 text-xs text-muted-foreground">
++          <span className="min-w-0 flex-1 truncate" title={gitHistoryState.error}>
++            {status}
++          </span>
++          {gitHistoryState.status === 'error' && !result ? (
++            <Button
++              type="button"
++              variant="ghost"
++              size="xs"
++              onClick={() => void refreshGitHistory({ wakeWslDistro: true })}
++            >
++              {t('auto.components.right.sidebar.SourceControl.scopeRetryCommits', 'Retry')}
++            </Button>
++          ) : null}
++        </div>
++      ) : (
++        <div className="max-h-[min(256px,33vh)] overflow-y-auto pb-1 scrollbar-sleek">
++          {viewModels.map((viewModel) => {
++            const item = viewModel.historyItem
++            const selected = item.id === selectedId
++            return (
++              <CommitRow
++                key={item.id}
++                viewModel={viewModel}
++                selected={selected}
++                preserveRefIds={preserveRefIds}
++                onCommitAction={handleCommitAction}
++                // Picking the shown commit again returns to all changes.
++                onSelect={() =>
++                  setChangeScope(
++                    selected || !result ? ALL_CHANGES_SCOPE : commitScopeFromPage(item, result)
++                  )
++                }
++              />
++            )
++          })}
++        </div>
++      )}
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
+index 02c6910c..e492fb95 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
+@@ -19,8 +19,9 @@ const NO_COMMENT_COUNTS = new Map<string, number>()
+ 
+ export function SourceControlPanelContent({
+   fileListHeader = null,
++  fileListFooter = null,
+   ...props
+-}: SourceControlPanelReadyProps & { fileListHeader?: ReactNode }) {
++}: SourceControlPanelReadyProps & { fileListHeader?: ReactNode; fileListFooter?: ReactNode }) {
+   const { activeWorktree, currentWorktreeId, model, worktreePath } = props
+   const embedded = useSourceControlScope() !== null
+   const t = useTranslate()
+@@ -339,6 +340,8 @@ export function SourceControlPanelContent({
+         </SourceControlBranchSection>
+       ) : null}
+ 
++      {fileListFooter}
++
+       {stickyFilterActive ? (
+         // Height is fitted by useStickyFilterScroll so the stuck header never moves while filtering.
+         <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
+index 7cd1bf49..0efd65ab 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
+@@ -5,6 +5,7 @@ import { SourceControlNotesShelf } from '../notes/notes-shelf'
+ import { SourceControlPanelContent } from './panel-content'
+ import { SourceControlPanelDialogs } from './panel-dialogs'
+ import { SourceControlChangeScopeBar } from './change-scope-bar'
++import { SourceControlCommitsSection } from './commits-section'
+ import { GitGraphOpenButton, useGitGraphSupport } from '../sync/git-graph-open-button'
+ import type { SourceControlRowOpenEvent } from '../listing/split-open'
+ import { openGitGraph } from '@/lib/source-control/graph/git-graph-tab'
+@@ -125,6 +126,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
+     />
+   ) : null
+ 
++  const fileListFooter = isGitHistoryVisible ? (
++    <SourceControlCommitsSection
++      model={model}
++      graphControl={
++        <GitGraphOpenButton
++          worktreeId={currentWorktreeId}
++          support={graphSupport}
++          onOpen={openGraph}
++        />
++      }
++    />
++  ) : null
++
+   return (
+     <>
+       <div
+@@ -213,11 +227,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
+               members={props.activeWorktree.taskFolderMembers ?? []}
+               anchorCheckoutPath={worktreePath}
+               anchorContent={
+-                <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
++                <SourceControlPanelContent
++                  {...props}
++                  fileListHeader={fileListHeader}
++                  fileListFooter={fileListFooter}
++                />
+               }
+             />
+           ) : (
+-            <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
++            <SourceControlPanelContent
++              {...props}
++              fileListHeader={fileListHeader}
++              fileListFooter={fileListFooter}
++            />
+           )}
+         </div>
+ 
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
+index 95c0d73f..0b9fd5b6 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
+@@ -4,6 +4,7 @@ import { useSourceControlAi } from '../ai/use-ai'
+ import { useSourceControlFileListing } from '../listing/use-file-listing'
+ import { useSourceControlReviewContext } from '../review/use-review-context'
+ import { useSourceControlPanelState } from './use-panel-state'
++import { COMMITS_SECTION_KEY } from './commits-section-key'
+ 
+ /** Keep data foundation separate from action hooks so flows cannot become dependencies of the state they mutate. */
+ export function useSourceControlPanelFoundation() {
+@@ -30,6 +31,7 @@ export function useSourceControlPanelFoundation() {
+     changeScopeMenuOpen,
+     collapsedSections,
+     commitScopeFiles,
++    commitsSectionOnScreen,
+     collapsedTreeDirs,
+     commitError,
+     commitMessage,
+@@ -72,8 +74,11 @@ export function useSourceControlPanelFoundation() {
+     headOid: gitStatusLoaded ? (activeGitStatusHead ?? null) : undefined,
+     isBranchVisible,
+     isFolder,
+-    // History feeds only the scope menu and a picked commit's existence check.
+-    isGitHistoryNeeded: changeScopeMenuOpen || changeScope.kind === 'commit',
++    // History feeds the scope menu, a picked commit's existence check and the open, on-screen Commits section.
++    isGitHistoryNeeded:
++      changeScopeMenuOpen ||
++      changeScope.kind === 'commit' ||
++      (commitsSectionOnScreen && !collapsedSections.has(COMMITS_SECTION_KEY)),
+     isMac,
+     refreshActiveGitStatusAfterMutation,
+     remoteActionError,
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
+index c2d868e2..8d869cb0 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
+@@ -16,9 +16,11 @@ import {
+   type SourceControlChangeScope,
+   type SourceControlCommitScopeFiles
+ } from './change-scope'
++import { COMMITS_SECTION_KEY } from './commits-section-key'
+ 
+ function createDefaultCollapsedSections(): Set<string> {
+-  return new Set()
++  // The Commits section reads history only while open, so it starts folded.
++  return new Set([COMMITS_SECTION_KEY])
+ }
+ 
+ // Preserve per-worktree disclosure across sidebar-tab unmounts for this renderer session.
+@@ -74,6 +76,7 @@ export function useSourceControlPanelViewState({
+     null
+   )
+   const [changeScopeMenuOpen, setChangeScopeMenuOpen] = useState(false)
++  const [commitsSectionOnScreen, setCommitsSectionOnScreen] = useState(false)
+   const setChangeScope = useCallback(
+     (scope: SourceControlChangeScope) => {
+       rememberChangeScope(activeWorktreeId, scope, owner)
+@@ -146,6 +149,7 @@ export function useSourceControlPanelViewState({
+     changeScopeMenuOpen,
+     collapsedSections,
+     commitScopeFiles,
++    commitsSectionOnScreen,
+     collapsedTreeDirs,
+     fileListScrollElement,
+     filterExpanded,
+@@ -156,6 +160,7 @@ export function useSourceControlPanelViewState({
+     setChangeScope,
+     setChangeScopeMenuOpen,
+     setCommitScopeFiles,
++    setCommitsSectionOnScreen,
+     setFileListScrollElement,
+     setFilterExpanded,
+     setFilterQuery,
+diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
+index 453c70d7..1ca18a37 100644
+--- a/src/renderer/src/i18n/locales/de.json
++++ b/src/renderer/src/i18n/locales/de.json
+@@ -15811,7 +15811,9 @@
+             "operationAbortConfirm": "Zum Abbrechen erneut auswählen",
+             "operationRunChangedTitle": "Nichts wurde abgebrochen",
+             "operationRunChangedDescription": "Der Vorgang hat sich geändert, nachdem „Abbrechen“ gewählt wurde. Prüfe den aktuellen Stand und versuche es erneut.",
+-            "operationRunUnknown": "Es ist nicht erkennbar, welcher Lauf angehalten ist, daher ist „Abbrechen“ hier deaktiviert. Aktualisiere die Quellcodeverwaltung oder brich ihn im Terminal ab."
++            "operationRunUnknown": "Es ist nicht erkennbar, welcher Lauf angehalten ist, daher ist „Abbrechen“ hier deaktiviert. Aktualisiere die Quellcodeverwaltung oder brich ihn im Terminal ab.",
++            "commitsSection": "Commits",
++            "commitsSectionShowCommit": "Änderungen in Commit {{value0}} anzeigen: {{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
+diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
+index 082f229a..d8515dea 100644
+--- a/src/renderer/src/i18n/locales/en.json
++++ b/src/renderer/src/i18n/locales/en.json
+@@ -16612,7 +16612,9 @@
+             "operationResolveLabel": "Resolve conflicts with AI",
+             "operationRunChangedTitle": "Nothing was aborted",
+             "operationRunChangedDescription": "The operation changed after Abort was chosen. Check its current state and try again.",
+-            "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal."
++            "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
++            "commitsSection": "Commits",
++            "commitsSectionShowCommit": "Show changes in commit {{value0}}: {{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Could not start the selected agent.",
+diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
+index fdd5984b..866285b3 100644
+--- a/src/renderer/src/i18n/locales/es.json
++++ b/src/renderer/src/i18n/locales/es.json
+@@ -15250,7 +15250,9 @@
+             "operationAbortConfirm": "Vuelve a seleccionar para abortar",
+             "operationRunChangedTitle": "No se abortó nada",
+             "operationRunChangedDescription": "La operación cambió después de elegir Abortar. Revisa su estado actual e inténtalo de nuevo.",
+-            "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal."
++            "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal.",
++            "commitsSection": "Commits",
++            "commitsSectionShowCommit": "Mostrar cambios del commit {{value0}}: {{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "No se pudo iniciar el agente seleccionado.",
+diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
+index f28d37d0..1bb31542 100644
+--- a/src/renderer/src/i18n/locales/fr.json
++++ b/src/renderer/src/i18n/locales/fr.json
+@@ -15657,7 +15657,9 @@
+             "operationAbortConfirm": "Sélectionnez à nouveau pour abandonner",
+             "operationRunChangedTitle": "Rien n'a été abandonné",
+             "operationRunChangedDescription": "L'opération a changé après le choix d'Abandonner. Vérifiez son état actuel et réessayez.",
+-            "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal."
++            "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal.",
++            "commitsSection": "Commits",
++            "commitsSectionShowCommit": "Afficher les modifications du commit {{value0}} : {{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
+diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
+index 3acb37d1..22fe01d6 100644
+--- a/src/renderer/src/i18n/locales/ja.json
++++ b/src/renderer/src/i18n/locales/ja.json
+@@ -14891,7 +14891,9 @@
+             "operationAbortConfirm": "もう一度選択すると中止します",
+             "operationRunChangedTitle": "何も中止されていません",
+             "operationRunChangedDescription": "中止を選んだ後に操作が変わりました。現在の状態を確認して、もう一度お試しください。",
+-            "operationRunUnknown": "どの実行が一時停止中か判別できないため、ここでは中止できません。ソース管理を更新するか、ターミナルで中止してください。"
++            "operationRunUnknown": "どの実行が一時停止中か判別できないため、ここでは中止できません。ソース管理を更新するか、ターミナルで中止してください。",
++            "commitsSection": "コミット",
++            "commitsSectionShowCommit": "コミット {{value0}} の変更を表示: {{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "選択した Agent を開始できませんでした。",
+diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
+index ae667a42..f6dd6ff0 100644
+--- a/src/renderer/src/i18n/locales/ko.json
++++ b/src/renderer/src/i18n/locales/ko.json
+@@ -15023,7 +15023,9 @@
+             "operationAbortConfirm": "다시 선택하면 중단됩니다",
+             "operationRunChangedTitle": "중단된 작업이 없습니다",
+             "operationRunChangedDescription": "중단을 선택한 후 작업이 바뀌었습니다. 현재 상태를 확인하고 다시 시도하세요.",
+-            "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로 고치거나 터미널에서 중단하세요."
++            "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로 고치거나 터미널에서 중단하세요.",
++            "commitsSection": "커밋",
++            "commitsSectionShowCommit": "{{value0}} 커밋의 변경 사항 보기: {{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
+diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
+index 11466acc..5a4464c6 100644
+--- a/src/renderer/src/i18n/locales/pt.json
++++ b/src/renderer/src/i18n/locales/pt.json
+@@ -11970,7 +11970,9 @@
+             "operationAbortConfirm": "Selecione novamente para abortar",
+             "operationRunChangedTitle": "Nada foi abortado",
+             "operationRunChangedDescription": "A operação mudou depois que Abortar foi escolhido. Verifique o estado atual e tente novamente.",
+-            "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal."
++            "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal.",
++            "commitsSection": "Commits",
++            "commitsSectionShowCommit": "Mostrar alterações do commit {{value0}}: {{value1}}"
+           },
+           "checks": {
+             "panel": {
+diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
+index ea44d1d8..0a66b426 100644
+--- a/src/renderer/src/i18n/locales/ru.json
++++ b/src/renderer/src/i18n/locales/ru.json
+@@ -16735,7 +16735,9 @@
+             "operationAbortConfirm": "Выберите ещё раз, чтобы прервать",
+             "operationRunChangedTitle": "Ничего не прервано",
+             "operationRunChangedDescription": "Операция изменилась после выбора «Прервать». Проверьте её текущее состояние и попробуйте снова.",
+-            "operationRunUnknown": "Не удаётся определить, какой запуск приостановлен, поэтому «Прервать» здесь недоступно. Обновите систему управления версиями или прервите его в терминале."
++            "operationRunUnknown": "Не удаётся определить, какой запуск приостановлен, поэтому «Прервать» здесь недоступно. Обновите систему управления версиями или прервите его в терминале.",
++            "commitsSection": "Коммиты",
++            "commitsSectionShowCommit": "Показать изменения в коммите {{value0}}: {{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Не удалось запустить выбранного агента.",
+diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
+index 34d7e6ce..07102e49 100644
+--- a/src/renderer/src/i18n/locales/tr.json
++++ b/src/renderer/src/i18n/locales/tr.json
+@@ -15820,7 +15820,9 @@
+             "operationAbortConfirm": "İptal etmek için tekrar seçin",
+             "operationRunChangedTitle": "Hiçbir şey iptal edilmedi",
+             "operationRunChangedDescription": "İptal seçildikten sonra işlem değişti. Güncel durumunu kontrol edip tekrar deneyin.",
+-            "operationRunUnknown": "Hangi çalıştırmanın duraklatıldığı anlaşılamıyor, bu yüzden İptal burada kapalı. Kaynak Denetimi’ni yenileyin veya bir terminalde iptal edin."
++            "operationRunUnknown": "Hangi çalıştırmanın duraklatıldığı anlaşılamıyor, bu yüzden İptal burada kapalı. Kaynak Denetimi’ni yenileyin veya bir terminalde iptal edin.",
++            "commitsSection": "Commit'ler",
++            "commitsSectionShowCommit": "{{value0}} commit'indeki değişiklikleri göster: {{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Seçilen ajan başlatılamadı.",
+diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
+index 163d7fba..b2ac7a6c 100644
+--- a/src/renderer/src/i18n/locales/zh-Hant.json
++++ b/src/renderer/src/i18n/locales/zh-Hant.json
+@@ -15636,7 +15636,9 @@
+             "operationAbortConfirm": "再次選取以中止",
+             "operationRunChangedTitle": "沒有中止任何操作",
+             "operationRunChangedDescription": "選擇中止後，操作已變更。請檢查目前狀態後再試一次。",
+-            "operationRunUnknown": "無法判斷哪一次執行已暫停，因此這裡無法中止。請重新整理原始碼控制，或在終端機中中止。"
++            "operationRunUnknown": "無法判斷哪一次執行已暫停，因此這裡無法中止。請重新整理原始碼控制，或在終端機中中止。",
++            "commitsSection": "提交",
++            "commitsSectionShowCommit": "顯示提交 {{value0}} 中的變更：{{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "無法啟動選定的代理程式。",
+diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
+index bd18203a..d684c2b9 100644
+--- a/src/renderer/src/i18n/locales/zh.json
++++ b/src/renderer/src/i18n/locales/zh.json
+@@ -14962,7 +14962,9 @@
+             "operationAbortConfirm": "再次选择以中止",
+             "operationRunChangedTitle": "没有中止任何操作",
+             "operationRunChangedDescription": "选择中止后，操作已更改。请检查当前状态后重试。",
+-            "operationRunUnknown": "无法判断哪一次运行已暂停，因此这里无法中止。请刷新源代码管理，或在终端中中止。"
++            "operationRunUnknown": "无法判断哪一次运行已暂停，因此这里无法中止。请刷新源代码管理，或在终端中中止。",
++            "commitsSection": "提交",
++            "commitsSectionShowCommit": "显示提交 {{value0}} 中的更改：{{value1}}"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "无法启动选定的代理",

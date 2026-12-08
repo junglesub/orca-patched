@@ -1,0 +1,258 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: junglesub <junglesubmarine@gmail.com>
+Date: Tue, 8 Dec 2026 09:46:43 +0000
+Subject: [PATCH] chore(orca-tuned): publish and check Windows updates from the
+ fork
+
+Orca Tuned ships unsigned Windows builds from this fork's releases.
+Stable and RC app updates now read the fork's releases feed,
+/releases/latest and its latest.yml; packaging targets the fork and,
+like the dev channels, omits publisherName and the updater signer
+check. MAIN_RELEASE_REPO keeps serving policy and runtime assets.
+
+Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ config/electron-builder.config.cjs                    | 11 +++++++----
+ src/main/updater/lifecycle/updater-setup.ts           |  5 ++++-
+ .../releases/remote-server-release-policy.test.ts     |  2 +-
+ .../releases/updater-daemon-protocol-guard.test.ts    |  2 +-
+ .../updater/releases/updater-latest-stable-release.ts | 10 +++++++---
+ .../releases/updater-release-feed-fetch.test.ts       |  2 +-
+ .../updater/releases/updater-release-feed-fetch.ts    | 10 +++++++---
+ .../updater/releases/updater-release-readiness.ts     |  3 ++-
+ src/shared/updater/release-channel.test.ts            |  4 ++--
+ src/shared/updater/release-channel.ts                 |  8 +++++---
+ 10 files changed, 37 insertions(+), 20 deletions(-)
+
+diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
+index c361f064..6f6fda3f 100644
+--- a/config/electron-builder.config.cjs
++++ b/config/electron-builder.config.cjs
+@@ -144,6 +144,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
+ const isWinHourly = process.env.ORCA_WIN_HOURLY === '1'
+ const isWinAdhoc = process.env.ORCA_WIN_ADHOC === '1'
+ const isWinDevChannel = isWinHourly || isWinAdhoc
++// Orca Tuned: fork Windows builds are unsigned like dev channels, so they omit publisherName and skip updater signer checks.
++const isWinUnsignedBuild = true
+ const isMacRelease = process.env.ORCA_MAC_RELEASE === '1' || isMacHourly || isMacAdhoc
+ const isLinuxArm64Release = process.env.ORCA_LINUX_ARM64_RELEASE === '1'
+ const localBuildVersion =
+@@ -838,9 +840,9 @@ module.exports = {
+     // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
+     signtoolOptions: {
+       sign: signWindowsUninstallerViaSignPath,
+-      ...(isWinDevChannel ? {} : { publisherName: 'SignPath Foundation' })
++      ...(isWinUnsignedBuild ? {} : { publisherName: 'SignPath Foundation' })
+     },
+-    ...(isWinDevChannel ? { verifyUpdateCodeSignature: false } : {}),
++    ...(isWinUnsignedBuild ? { verifyUpdateCodeSignature: false } : {}),
+     extraResources: [
+       ...commonExtraResources,
+       ...createPlatformRustHelperResources('win32'),
+@@ -1092,8 +1094,9 @@ module.exports = {
+   npmRebuild: true,
+   publish: {
+     provider: 'github',
+-    owner: 'stablyai',
+-    repo: devChannelRepo ?? 'orca',
++    // Orca Tuned: stable releases and their update manifests live in the fork.
++    owner: devChannelRepo ? 'stablyai' : 'junglesub',
++    repo: devChannelRepo ?? 'orca-tuned',
+     // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
+     releaseType: devChannelRepo ? 'prerelease' : 'draft',
+     ...getWindowsUpdateChannelPublishOptions()
+diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
+index 339963c7..d0b3ab91 100644
+--- a/src/main/updater/lifecycle/updater-setup.ts
++++ b/src/main/updater/lifecycle/updater-setup.ts
+@@ -1,6 +1,7 @@
+ import { app } from 'electron'
+ import type { BrowserWindow } from 'electron'
+ import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
++import { APP_UPDATE_RELEASE_REPO } from '../../../shared/updater/release-channel'
+ import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
+ import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
+ import {
+@@ -227,7 +228,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
+     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
+     if (this.activeUpdateSource === 'release') {
+       autoUpdater.setFeedURL(
+-        getGenericUpdateFeedOptions('https://github.com/stablyai/orca/releases/latest/download')
++        getGenericUpdateFeedOptions(
++          `https://github.com/${APP_UPDATE_RELEASE_REPO}/releases/latest/download`
++        )
+       )
+     }
+     if (this.autoUpdaterInitialized) {
+diff --git a/src/main/updater/releases/remote-server-release-policy.test.ts b/src/main/updater/releases/remote-server-release-policy.test.ts
+index 67109805..757b2d2d 100644
+--- a/src/main/updater/releases/remote-server-release-policy.test.ts
++++ b/src/main/updater/releases/remote-server-release-policy.test.ts
+@@ -311,7 +311,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
+                 'redirect',
+                 302,
+                 'HEAD',
+-                `https://github.com/stablyai/orca/releases/tag/${tag}`
++                `https://github.com/junglesub/orca-tuned/releases/tag/${tag}`
+               )
+             })
+           }
+diff --git a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
+index 74ae898b..34022d5e 100644
+--- a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
++++ b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
+@@ -10,7 +10,7 @@ vi.mock('electron', () => ({ net: { fetch: netFetchMock, request: netRequestMock
+ 
+ const ORIGINAL_PLATFORM = process.platform
+ const ORIGINAL_ARCH = process.arch
+-const RELEASES = 'https://github.com/stablyai/orca/releases'
++const RELEASES = 'https://github.com/junglesub/orca-tuned/releases'
+ const HOURLY = '1.4.281-hourly.202611281800'
+ 
+ const LEGS = [
+diff --git a/src/main/updater/releases/updater-latest-stable-release.ts b/src/main/updater/releases/updater-latest-stable-release.ts
+index 50c26d4b..532af7df 100644
+--- a/src/main/updater/releases/updater-latest-stable-release.ts
++++ b/src/main/updater/releases/updater-latest-stable-release.ts
+@@ -1,5 +1,8 @@
+ import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
+-import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
++import {
++  APP_UPDATE_RELEASE_REPO,
++  normalizeTagToVersion
++} from '../../../shared/updater/release-channel'
+ import { compareVersions, isPrereleaseVersion, isValidVersion } from './updater-fallback'
+ import {
+   getPlatformManifestStatus,
+@@ -9,7 +12,7 @@ import {
+ import { raceWithAbort } from './updater-release-delay'
+ import { isHeldForDaemonProtocol } from './updater-daemon-protocol-hold'
+ 
+-const LATEST_RELEASE_URL = 'https://github.com/stablyai/orca/releases/latest'
++const LATEST_RELEASE_URL = `https://github.com/${APP_UPDATE_RELEASE_REPO}/releases/latest`
+ let inFlightLatestReleaseTag: Promise<string | null> | null = null
+ 
+ async function resolveLatestStableTagName(signal?: AbortSignal): Promise<string | null> {
+@@ -28,7 +31,8 @@ async function resolveLatestStableTagName(signal?: AbortSignal): Promise<string
+         return null
+       }
+       const target = new URL(response.redirectUrl, LATEST_RELEASE_URL)
+-      const match = target.pathname.match(/^\/stablyai\/orca\/releases\/tag\/([^/]+)$/)
++      // Orca Tuned: keep in step with APP_UPDATE_RELEASE_REPO.
++      const match = target.pathname.match(/^\/junglesub\/orca-tuned\/releases\/tag\/([^/]+)$/)
+       if (target.origin !== 'https://github.com' || !match) {
+         return null
+       }
+diff --git a/src/main/updater/releases/updater-release-feed-fetch.test.ts b/src/main/updater/releases/updater-release-feed-fetch.test.ts
+index a122e5d8..bbe2dc08 100644
+--- a/src/main/updater/releases/updater-release-feed-fetch.test.ts
++++ b/src/main/updater/releases/updater-release-feed-fetch.test.ts
+@@ -6,7 +6,7 @@ vi.mock('electron', () => ({ net: { fetch: netFetchMock } }))
+ import { fetchReleaseFeedTags } from './updater-release-feed-fetch'
+ 
+ const ENTRY =
+-  '<entry><updated>2026-12-01T10:00:00Z</updated><link href="https://github.com/stablyai/orca/releases/tag/v1.4.300"/></entry>'
++  '<entry><updated>2026-12-01T10:00:00Z</updated><link href="https://github.com/junglesub/orca-tuned/releases/tag/v1.4.300"/></entry>'
+ const encoder = new TextEncoder()
+ 
+ const FEED = ['<feed>', ENTRY, '</feed>']
+diff --git a/src/main/updater/releases/updater-release-feed-fetch.ts b/src/main/updater/releases/updater-release-feed-fetch.ts
+index 32241927..5268221f 100644
+--- a/src/main/updater/releases/updater-release-feed-fetch.ts
++++ b/src/main/updater/releases/updater-release-feed-fetch.ts
+@@ -1,13 +1,17 @@
+ import { net } from 'electron'
+-import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
++import {
++  APP_UPDATE_RELEASE_REPO,
++  normalizeTagToVersion
++} from '../../../shared/updater/release-channel'
+ import { compareVersions, isValidVersion } from './updater-fallback'
+ import { raceWithAbort, type DatedReleaseTag } from './updater-release-delay'
+ import { FETCH_TIMEOUT_MS } from './updater-release-readiness'
+ 
+-const ATOM_FEED_URL = 'https://github.com/stablyai/orca/releases.atom'
++const ATOM_FEED_URL = `https://github.com/${APP_UPDATE_RELEASE_REPO}/releases.atom`
+ // Atom includes stable and prerelease tags without channel filtering.
+ const ENTRY_RE = /<entry>([\s\S]*?)<\/entry>/g
+-const TAG_HREF_RE = /href="https:\/\/github\.com\/stablyai\/orca\/releases\/tag\/([^"]+)"/
++// Orca Tuned: keep in step with APP_UPDATE_RELEASE_REPO.
++const TAG_HREF_RE = /href="https:\/\/github\.com\/junglesub\/orca-tuned\/releases\/tag\/([^"]+)"/
+ const ENTRY_UPDATED_RE = /<updated>([^<]+)<\/updated>/
+ // Why: the feed is ~3 MB uncompressed and GitHub can take seconds to render it, so a total 5 s
+ // deadline failed slow links mid-body (#55015). Only a body stall fails fast; retries and the
+diff --git a/src/main/updater/releases/updater-release-readiness.ts b/src/main/updater/releases/updater-release-readiness.ts
+index 0827ed19..d4cc83c1 100644
+--- a/src/main/updater/releases/updater-release-readiness.ts
++++ b/src/main/updater/releases/updater-release-readiness.ts
+@@ -1,6 +1,7 @@
+ import { net } from 'electron'
+ import { parse } from 'yaml'
+ import {
++  APP_UPDATE_RELEASE_REPO,
+   getUpdateManifestNamesForPlatform,
+   WINDOWS_ARM64_UPDATE_CHANNEL
+ } from '../../../shared/updater/release-channel'
+@@ -11,7 +12,7 @@ import { raceWithAbort } from './updater-release-delay'
+ 
+ const inFlightAssetHeads = new Map<string, Promise<ReleaseReadiness>>()
+ 
+-const RELEASES_DOWNLOAD_BASE = 'https://github.com/stablyai/orca/releases/download'
++const RELEASES_DOWNLOAD_BASE = `https://github.com/${APP_UPDATE_RELEASE_REPO}/releases/download`
+ export const FETCH_TIMEOUT_MS = 5000
+ 
+ export function getReleaseDownloadUrl(tag: string): string {
+diff --git a/src/shared/updater/release-channel.test.ts b/src/shared/updater/release-channel.test.ts
+index 86ffe0ec..e00b6d5c 100644
+--- a/src/shared/updater/release-channel.test.ts
++++ b/src/shared/updater/release-channel.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from 'vitest'
+ import {
+-  MAIN_RELEASE_REPO,
++  APP_UPDATE_RELEASE_REPO,
+   getReleaseRepoForChannel,
+   getVersionChannel,
+   hasDedicatedReleaseRepo,
+@@ -22,7 +22,7 @@ describe('retired daily release channel', () => {
+     expect(channel).toBe('rc')
+     expect(channel && hasDedicatedReleaseRepo(channel)).toBe(false)
+     expect(parseDevBuildStamp(legacyDailyVersion)).toBeNull()
+-    expect(getReleaseRepoForChannel(channel ?? 'stable')).toBe(MAIN_RELEASE_REPO)
++    expect(getReleaseRepoForChannel(channel ?? 'stable')).toBe(APP_UPDATE_RELEASE_REPO)
+   })
+ 
+   it('still classifies the remaining dev channels', () => {
+diff --git a/src/shared/updater/release-channel.ts b/src/shared/updater/release-channel.ts
+index 3353c8fe..55f9200d 100644
+--- a/src/shared/updater/release-channel.ts
++++ b/src/shared/updater/release-channel.ts
+@@ -15,6 +15,8 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> =
+ export const HOURLY_RELEASE_REPO = 'stablyai/orca-hourly'
+ export const ADHOC_RELEASE_REPO = 'stablyai/orca-adhoc'
+ export const MAIN_RELEASE_REPO = 'stablyai/orca'
++/** Orca Tuned: stable/RC app updates come from the fork's releases; MAIN_RELEASE_REPO stays official for policy and runtime assets. */
++export const APP_UPDATE_RELEASE_REPO = 'junglesub/orca-tuned'
+ 
+ /** The dev channels, each published to its own repo rather than the main one. */
+ const DEDICATED_REPO_CHANNELS = ['hourly', 'adhoc'] as const
+@@ -22,8 +24,8 @@ const DEDICATED_REPO_CHANNELS = ['hourly', 'adhoc'] as const
+ export type DedicatedRepoChannel = (typeof DEDICATED_REPO_CHANNELS)[number]
+ 
+ const CHANNEL_RELEASE_REPOS: Record<ReleaseChannel, string> = {
+-  stable: MAIN_RELEASE_REPO,
+-  rc: MAIN_RELEASE_REPO,
++  stable: APP_UPDATE_RELEASE_REPO,
++  rc: APP_UPDATE_RELEASE_REPO,
+   hourly: HOURLY_RELEASE_REPO,
+   adhoc: ADHOC_RELEASE_REPO
+ }
+@@ -161,7 +163,7 @@ export function getVersionChannel(version: string): ReleaseChannel | null {
+ /** Dev tags need their publishing repo or links 404. Missing versions use the releases list; latest can fail during GitHub API degradation. */
+ export function getReleaseNotesUrlForVersion(version: string | null): string {
+   const channel = version ? getVersionChannel(version) : null
+-  const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
++  const repo = channel ? getReleaseRepoForChannel(channel) : APP_UPDATE_RELEASE_REPO
+   return version
+     ? `https://github.com/${repo}/releases/tag/v${normalizeTagToVersion(version)}`
+     : `https://github.com/${repo}/releases`
