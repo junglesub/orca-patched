@@ -15811,7 +15811,9 @@
             "operationAbortConfirm": "İptal etmek için tekrar seçin",
             "operationRunChangedTitle": "Hiçbir şey iptal edilmedi",
             "operationRunChangedDescription": "İptal seçildikten sonra işlem değişti. Güncel durumunu kontrol edip tekrar deneyin.",
-            "operationRunUnknown": "Hangi çalıştırmanın duraklatıldığı anlaşılamıyor, bu yüzden İptal burada kapalı. Kaynak Denetimi’ni yenileyin veya bir terminalde iptal edin."
+            "operationRunUnknown": "Hangi çalıştırmanın duraklatıldığı anlaşılamıyor, bu yüzden İptal burada kapalı. Kaynak Denetimi’ni yenileyin veya bir terminalde iptal edin.",
+            "commitsSection": "Commit'ler",
+            "commitsSectionShowCommit": "{{value0}} commit'indeki değişiklikleri göster: {{value1}}"
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "Seçilen ajan başlatılamadı.",

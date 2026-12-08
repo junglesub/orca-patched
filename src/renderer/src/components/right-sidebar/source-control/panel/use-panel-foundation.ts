@@ -4,6 +4,7 @@ import { useSourceControlAi } from '../ai/use-ai'
 import { useSourceControlFileListing } from '../listing/use-file-listing'
 import { useSourceControlReviewContext } from '../review/use-review-context'
 import { useSourceControlPanelState } from './use-panel-state'
+import { COMMITS_SECTION_KEY } from './commits-section-key'
 
 /** Keep data foundation separate from action hooks so flows cannot become dependencies of the state they mutate. */
 export function useSourceControlPanelFoundation() {
@@ -30,6 +31,7 @@ export function useSourceControlPanelFoundation() {
     changeScopeMenuOpen,
     collapsedSections,
     commitScopeFiles,
+    commitsSectionOnScreen,
     collapsedTreeDirs,
     commitError,
     commitMessage,
@@ -72,8 +74,11 @@ export function useSourceControlPanelFoundation() {
     headOid: gitStatusLoaded ? (activeGitStatusHead ?? null) : undefined,
     isBranchVisible,
     isFolder,
-    // History feeds only the scope menu and a picked commit's existence check.
-    isGitHistoryNeeded: changeScopeMenuOpen || changeScope.kind === 'commit',
+    // History feeds the scope menu, a picked commit's existence check and the open, on-screen Commits section.
+    isGitHistoryNeeded:
+      changeScopeMenuOpen ||
+      changeScope.kind === 'commit' ||
+      (commitsSectionOnScreen && !collapsedSections.has(COMMITS_SECTION_KEY)),
     isMac,
     refreshActiveGitStatusAfterMutation,
     remoteActionError,

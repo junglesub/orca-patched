@@ -19,8 +19,9 @@ const NO_COMMENT_COUNTS = new Map<string, number>()
 
 export function SourceControlPanelContent({
   fileListHeader = null,
+  fileListFooter = null,
   ...props
-}: SourceControlPanelReadyProps & { fileListHeader?: ReactNode }) {
+}: SourceControlPanelReadyProps & { fileListHeader?: ReactNode; fileListFooter?: ReactNode }) {
   const { activeWorktree, currentWorktreeId, model, worktreePath } = props
   const embedded = useSourceControlScope() !== null
   const t = useTranslate()
@@ -338,6 +339,8 @@ export function SourceControlPanelContent({
           ) : null}
         </SourceControlBranchSection>
       ) : null}
+
+      {fileListFooter}
 
       {stickyFilterActive ? (
         // Height is fitted by useStickyFilterScroll so the stuck header never moves while filtering.

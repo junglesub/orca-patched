@@ -16,9 +16,11 @@ import {
   type SourceControlChangeScope,
   type SourceControlCommitScopeFiles
 } from './change-scope'
+import { COMMITS_SECTION_KEY } from './commits-section-key'
 
 function createDefaultCollapsedSections(): Set<string> {
-  return new Set()
+  // The Commits section reads history only while open, so it starts folded.
+  return new Set([COMMITS_SECTION_KEY])
 }
 
 // Preserve per-worktree disclosure across sidebar-tab unmounts for this renderer session.
@@ -74,6 +76,7 @@ export function useSourceControlPanelViewState({
     null
   )
   const [changeScopeMenuOpen, setChangeScopeMenuOpen] = useState(false)
+  const [commitsSectionOnScreen, setCommitsSectionOnScreen] = useState(false)
   const setChangeScope = useCallback(
     (scope: SourceControlChangeScope) => {
       rememberChangeScope(activeWorktreeId, scope, owner)
@@ -146,6 +149,7 @@ export function useSourceControlPanelViewState({
     changeScopeMenuOpen,
     collapsedSections,
     commitScopeFiles,
+    commitsSectionOnScreen,
     collapsedTreeDirs,
     fileListScrollElement,
     filterExpanded,
@@ -156,6 +160,7 @@ export function useSourceControlPanelViewState({
     setChangeScope,
     setChangeScopeMenuOpen,
     setCommitScopeFiles,
+    setCommitsSectionOnScreen,
     setFileListScrollElement,
     setFilterExpanded,
     setFilterQuery,
