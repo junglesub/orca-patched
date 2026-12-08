@@ -5,6 +5,7 @@ import { SourceControlNotesShelf } from '../notes/notes-shelf'
 import { SourceControlPanelContent } from './panel-content'
 import { SourceControlPanelDialogs } from './panel-dialogs'
 import { SourceControlChangeScopeBar } from './change-scope-bar'
+import { SourceControlCommitsSection } from './commits-section'
 import { GitGraphOpenButton, useGitGraphSupport } from '../sync/git-graph-open-button'
 import type { SourceControlRowOpenEvent } from '../listing/split-open'
 import { openGitGraph } from '@/lib/source-control/graph/git-graph-tab'
@@ -125,6 +126,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     />
   ) : null
 
+  const fileListFooter = isGitHistoryVisible ? (
+    <SourceControlCommitsSection
+      model={model}
+      graphControl={
+        <GitGraphOpenButton
+          worktreeId={currentWorktreeId}
+          support={graphSupport}
+          onOpen={openGraph}
+        />
+      }
+    />
+  ) : null
+
   return (
     <>
       <div
@@ -213,11 +227,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
               members={props.activeWorktree.taskFolderMembers ?? []}
               anchorCheckoutPath={worktreePath}
               anchorContent={
-                <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
+                <SourceControlPanelContent
+                  {...props}
+                  fileListHeader={fileListHeader}
+                  fileListFooter={fileListFooter}
+                />
               }
             />
           ) : (
-            <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
+            <SourceControlPanelContent
+              {...props}
+              fileListHeader={fileListHeader}
+              fileListFooter={fileListFooter}
+            />
           )}
         </div>
 

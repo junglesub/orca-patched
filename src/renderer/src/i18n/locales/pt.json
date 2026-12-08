@@ -11965,7 +11965,9 @@
             "operationAbortConfirm": "Selecione novamente para abortar",
             "operationRunChangedTitle": "Nada foi abortado",
             "operationRunChangedDescription": "A operação mudou depois que Abortar foi escolhido. Verifique o estado atual e tente novamente.",
-            "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal."
+            "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal.",
+            "commitsSection": "Commits",
+            "commitsSectionShowCommit": "Mostrar alterações do commit {{value0}}: {{value1}}"
           },
           "checks": {
             "panel": {
