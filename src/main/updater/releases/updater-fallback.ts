@@ -5,6 +5,7 @@ import {
   isPrereleaseAppVersion,
   isValidAppVersion
 } from '../../../shared/app-lifecycle/identity/app-version'
+import { forkRevisionOf } from './updater-fork-revision'
 
 function parseComparableSemver(value: string) {
   const parsed = parse(value.trim().replace(/^V/, 'v'))
@@ -15,9 +16,10 @@ function parseComparableSemver(value: string) {
 export function compareVersions(left: string, right: string): number {
   const leftSemver = parseComparableSemver(left)
   const rightSemver = parseComparableSemver(right)
-  return leftSemver && rightSemver
-    ? leftSemver.compare(rightSemver)
-    : compareAppVersions(left, right)
+  const order =
+    leftSemver && rightSemver ? leftSemver.compare(rightSemver) : compareAppVersions(left, right)
+  // Orca Patched: a later rebuild of the same version (+patched.N) sorts above it.
+  return order !== 0 ? order : Math.sign(forkRevisionOf(left) - forkRevisionOf(right))
 }
 export const isPrereleaseVersion = isPrereleaseAppVersion
 export const isValidVersion = isValidAppVersion
