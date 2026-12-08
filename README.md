@@ -1,6 +1,6 @@
 # Orca Patched
 
-Orca with a few tunings on top, released for Windows x64 from this repository. This branch holds no Orca source code: only the patches, the release workflow and the notes.
+Orca with a few patches on top, released for Windows x64 from this repository. This branch holds no Orca source code: only the patches, the release workflow and the notes.
 
 ## Install and updates
 
@@ -8,7 +8,7 @@ Download `orca-windows-setup.exe` from the [latest release](../../releases/lates
 
 After that, the app checks this repository's latest release (`releases/latest/download/latest.yml`) for updates and installs them like regular Orca updates.
 
-## Tunings
+## Patches
 
 | Patch                                          | What it does                                                                                        |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
