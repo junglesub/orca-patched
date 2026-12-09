@@ -1,0 +1,114 @@
+name: Orca Patched PR check
+
+# Runs the release workflow's verify checks on a pull request, before it reaches main: the PR's
+# patches are applied to the latest upstream stable Orca release, the [P] icon badge is drawn,
+# and the typecheck and the unit tests for the patched areas run. It builds no installer,
+# publishes nothing and opens no failure issue.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "patches/**"
+      - ".orca-patched/scripts/**"
+      - ".github/workflows/orca-patched-release.yml"
+      - ".github/workflows/orca-patched-pr-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orca-patched-pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  UPSTREAM_REPO: stablyai/orca
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Resolve the latest upstream stable tag
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api "repos/$UPSTREAM_REPO/releases/latest" --jq .tag_name)"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$tag' is not a stable vX.Y.Z tag."
+            exit 1
+          fi
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
+          echo "Checking the patches against upstream $tag." >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout the upstream tag
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ steps.resolve.outputs.tag }}
+          persist-credentials: false
+
+      # The pull request's merge result, so the check sees what main would hold after merging.
+      - name: Checkout the PR patches
+        uses: actions/checkout@v6
+        with:
+          path: .orca-patched-main
+          sparse-checkout: |
+            patches
+            .orca-patched/scripts
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Apply the patches and badge the icons
+        run: |
+          set -euo pipefail
+          bash .orca-patched-main/.orca-patched/scripts/apply-patches.sh .orca-patched-main/patches
+          python -m pip install --disable-pip-version-check --quiet pillow==11.3.0
+          python .orca-patched-main/.orca-patched/scripts/badge-icons.py
+          badged="$(git diff --name-only | wc -l)"
+          if [ "$badged" -ne 7 ]; then
+            echo "::error::Expected 7 badged icons, found $badged changed files."
+            git status --short
+            exit 1
+          fi
+          rm -rf .orca-patched-main
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          check-latest: true
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 20
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # The same areas as the release workflow's verify job.
+      - name: Unit tests for the patched areas
+        run: |
+          node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node
+          node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts \
+            src/renderer/src/components/right-sidebar/source-control \
+            src/main/updater \
+            src/shared/updater \
+            config/scripts/windows-package-architecture.test.mjs
