@@ -33,6 +33,8 @@ After that, the app checks this repository's latest release (`releases/latest/do
 
 When a push changes `patches/` or `badge-icons.py` for a version that is already released, the rebuild is published as `vX.Y.Z+patched.N` (for example `v1.4.298+patched.1`), and installed apps take it as an update. Any other push for a released version runs the checks and the build without publishing. If a patch no longer applies or any check fails, nothing is published and the previous release stays latest.
 
+A pull request that changes the patches or the pipeline runs the same patch, typecheck and unit test checks against the latest upstream release first, so a failure shows on the PR before it reaches `main`. It builds and publishes nothing.
+
 More detail, patch upkeep and the install checklist: [`.orca-patched/README.md`](.orca-patched/README.md).
 
 ## License
