@@ -1,5 +1,9 @@
 # Orca Patched
 
+[![Release](https://img.shields.io/github/v/release/junglesub/orca-patched)](https://github.com/junglesub/orca-patched/releases/latest)
+[![Release workflow](https://github.com/junglesub/orca-patched/actions/workflows/orca-patched-release.yml/badge.svg)](https://github.com/junglesub/orca-patched/actions/workflows/orca-patched-release.yml)
+[![License: MIT](https://img.shields.io/github/license/junglesub/orca-patched)](LICENSE)
+
 Orca with a few patches on top, released for Windows x64 from this repository. This branch holds no Orca source code: only the patches, the release workflow and the notes.
 
 ## Install and updates
@@ -30,3 +34,7 @@ After that, the app checks this repository's latest release (`releases/latest/do
 When a push changes `patches/` or `badge-icons.py` for a version that is already released, the rebuild is published as `vX.Y.Z+patched.N` (for example `v1.4.298+patched.1`), and installed apps take it as an update. Any other push for a released version runs the checks and the build without publishing. If a patch no longer applies or any check fails, nothing is published and the previous release stays latest.
 
 More detail, patch upkeep and the install checklist: [`.orca-patched/README.md`](.orca-patched/README.md).
+
+## License
+
+MIT, the same license as Orca. [`LICENSE`](LICENSE) keeps Orca's copyright notice and adds one for the changes in this repository.
