@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: junglesub <junglesubmarine@gmail.com>
 Date: Tue, 8 Dec 2026 17:13:35 +0900
-Subject: [PATCH 1/3] feat(source-control): restore the inline Commits mini
+Subject: [PATCH 1/4] feat(source-control): restore the inline Commits mini
  graph under Changes
 
 Restores the collapsible Commits section at the bottom of the Source
@@ -649,7 +649,7 @@ index bd18203a0..d684c2b95 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 9 Dec 2026 00:24:19 +0000
-Subject: [PATCH 2/3] feat(source-control): resize the Commits list and leave
+Subject: [PATCH 2/4] feat(source-control): resize the Commits list and leave
  the floating button in place
 
 Dragging the Commits section's top edge, or the arrow keys on it, sets
@@ -1003,7 +1003,7 @@ index d684c2b95..d2d130903 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 9 Dec 2026 06:29:00 +0000
-Subject: [PATCH 3/3] feat(source-control): show the base branch history in the
+Subject: [PATCH 3/4] feat(source-control): show the base branch history in the
  Commits section
 
 The Commits section read the scope menu's branch-only page, so on a
@@ -1264,3 +1264,906 @@ index 22e2b3ad6..1b5af9fc4 100644
        historyFence,
        isBranchVisible,
        isFolder,
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 08:43:59 +0000
+Subject: [PATCH 4/4] feat(source-control): Commits rows list their files, as
+ before the section was removed
+
+Clicking a commit in the Commits section now lists the files it changed
+below it again; several commits can be open at once, and a file opens
+that commit's diff. The open commit shows its author and time with an
+Open all link for the whole commit diff. The header brings back the
+refresh button and the refs help, the count shows "+" when there are
+more commits, and the graph shows the incoming and outgoing rows when
+the branch and its upstream have parted.
+
+Showing a commit in Changes moves from the click to a button that
+appears on hover and to the commit's context menu, which also gains
+Open all changes. The commit shown there keeps its highlight.
+---
+ .../source-control/listing/section-header.tsx |   4 +-
+ .../panel/commits-section-header-actions.tsx  |  73 +++++
+ .../panel/commits-section-row.tsx             | 302 ++++++++++++++++++
+ .../source-control/panel/commits-section.tsx  | 155 +++------
+ src/renderer/src/i18n/locales/de.json         |  11 +-
+ src/renderer/src/i18n/locales/en.json         |  11 +-
+ src/renderer/src/i18n/locales/es.json         |  11 +-
+ src/renderer/src/i18n/locales/fr.json         |  11 +-
+ src/renderer/src/i18n/locales/ja.json         |  11 +-
+ src/renderer/src/i18n/locales/ko.json         |  11 +-
+ src/renderer/src/i18n/locales/pt.json         |  11 +-
+ src/renderer/src/i18n/locales/ru.json         |  11 +-
+ src/renderer/src/i18n/locales/tr.json         |  11 +-
+ src/renderer/src/i18n/locales/zh-Hant.json    |  11 +-
+ src/renderer/src/i18n/locales/zh.json         |  11 +-
+ 15 files changed, 522 insertions(+), 133 deletions(-)
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
+
+diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
+index 4bd0c8c07..babbcb50a 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
+@@ -16,8 +16,8 @@ export function SectionHeader({
+   actions
+ }: {
+   label: string
+-  /** Omitted while unknown, e.g. a collapsed section that has not loaded. */
+-  count?: number
++  /** Omitted while unknown, e.g. a collapsed section that has not loaded. A string can add a mark such as "50+". */
++  count?: number | string
+   /** Spells out what the count measures — e.g. files changed against a compare base. */
+   countTitle?: string
+   conflictCount?: number
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx
+new file mode 100644
+index 000000000..d38820244
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx
+@@ -0,0 +1,73 @@
++import React from 'react'
++import { CircleHelp, RefreshCw } from 'lucide-react'
++import { Button } from '@/components/ui/button'
++import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
++import { cn } from '@/lib/class-names'
++import { useTranslate } from '@/i18n/use-translate'
++
++/** The Commits header's Graph, refs help and refresh buttons, as the section had them upstream. */
++export function CommitsHeaderActions({
++  graphControl,
++  loading,
++  onRefresh
++}: {
++  graphControl: React.ReactNode
++  loading: boolean
++  onRefresh: () => void
++}): React.JSX.Element {
++  const t = useTranslate()
++  const refreshLabel = t(
++    'auto.components.right.sidebar.SourceControl.commitsSectionRefresh',
++    'Refresh commits'
++  )
++  const refsHelpLabel = t(
++    'auto.components.right.sidebar.SourceControl.commitsSectionRefsHelp',
++    'What are refs?'
++  )
++  return (
++    <div className="flex items-center">
++      {graphControl}
++      <Tooltip>
++        <TooltipTrigger asChild>
++          <Button
++            type="button"
++            variant="ghost"
++            size="icon-xs"
++            className="size-6 text-muted-foreground"
++            aria-label={refsHelpLabel}
++            onClick={(event) => event.stopPropagation()}
++          >
++            <CircleHelp className="size-3.5" />
++          </Button>
++        </TooltipTrigger>
++        <TooltipContent side="bottom" sideOffset={6} className="max-w-72">
++          {t(
++            'auto.components.right.sidebar.SourceControl.commitsSectionRefsHelpBody',
++            'Refs are branch or tag names pointing at that exact commit. They only appear where Git has a named ref for the commit.'
++          )}
++        </TooltipContent>
++      </Tooltip>
++      <Tooltip>
++        <TooltipTrigger asChild>
++          <Button
++            type="button"
++            variant="ghost"
++            size="icon-xs"
++            className="size-6 text-muted-foreground"
++            aria-label={refreshLabel}
++            data-testid="source-control-commits-refresh"
++            onClick={(event) => {
++              event.stopPropagation()
++              onRefresh()
++            }}
++          >
++            <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
++          </Button>
++        </TooltipTrigger>
++        <TooltipContent side="bottom" sideOffset={6}>
++          {refreshLabel}
++        </TooltipContent>
++      </Tooltip>
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
+new file mode 100644
+index 000000000..0719677cf
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
+@@ -0,0 +1,302 @@
++import React, { useCallback, useEffect, useRef, useState } from 'react'
++import { ChevronDown, Files, ListFilter } from 'lucide-react'
++import { Button } from '@/components/ui/button'
++import {
++  ContextMenu,
++  ContextMenuItem,
++  ContextMenuSeparator,
++  ContextMenuTrigger
++} from '@/components/ui/context-menu'
++import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
++import { cn } from '@/lib/class-names'
++import { translate } from '@/i18n/i18n'
++import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
++import type { GitHistoryItemViewModel } from '../../../../../../shared/git/history/git-history-graph'
++import type {
++  GitHistoryItem,
++  GitHistoryItemRef,
++  GitHistoryResult
++} from '../../../../../../shared/git/history/git-history-types'
++import type { GitBranchChangeEntry } from '../../../../../../shared/git/diff/git-diff-compare-types'
++import { dedupeRemoteTrackingRefs } from '../../../../../../shared/git/history/git-history-ref-display'
++import { GitHistoryGraphSvg, graphColor } from '../sync/git-history-graph-svg'
++import {
++  GitHistoryCommitContextMenu,
++  type GitHistoryCommitAction
++} from '../sync/git-history-commit-context-menu'
++import {
++  GitHistoryCommitFiles,
++  type GitHistoryCommitFilesState
++} from '../sync/git-history-commit-files'
++import { formatGitHistoryTimestamp } from '../sync/git-history-format'
++import type { SourceControlRowOpenEvent } from '../listing/split-open'
++import { shortCommitId } from './change-scope'
++
++/** Which commits are expanded and their files, kept to the commits the current page still shows. */
++export function useCommitFilesExpansion(
++  result: GitHistoryResult | undefined,
++  loadCommitFiles: (item: GitHistoryItem) => Promise<GitBranchChangeEntry[]>
++): {
++  expanded: ReadonlySet<string>
++  filesByCommit: Readonly<Record<string, GitHistoryCommitFilesState>>
++  toggle: (item: GitHistoryItem) => void
++} {
++  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
++  const [filesByCommit, setFilesByCommit] = useState<Record<string, GitHistoryCommitFilesState>>({})
++  const loadedCommitsRef = useRef(new Set<string>())
++  const [previousResult, setPreviousResult] = useState(result)
++  if (result !== previousResult) {
++    setPreviousResult(result)
++    const ids = new Set(result?.items.map((item) => item.id))
++    setExpanded(new Set([...expanded].filter((id) => ids.has(id))))
++    setFilesByCommit(
++      Object.fromEntries(Object.entries(filesByCommit).filter(([id]) => ids.has(id)))
++    )
++  }
++  useEffect(() => {
++    const ids = new Set(result?.items.map((item) => item.id))
++    loadedCommitsRef.current = new Set([...loadedCommitsRef.current].filter((id) => ids.has(id)))
++  }, [result])
++
++  const toggle = useCallback(
++    (item: GitHistoryItem) => {
++      const { id } = item
++      const willExpand = !expanded.has(id)
++      setExpanded((previous) => {
++        const next = new Set(previous)
++        if (willExpand) {
++          next.add(id)
++        } else {
++          next.delete(id)
++        }
++        return next
++      })
++      if (!willExpand || loadedCommitsRef.current.has(id)) {
++        return
++      }
++      loadedCommitsRef.current.add(id)
++      setFilesByCommit((previous) => ({ ...previous, [id]: { status: 'loading' } }))
++      loadCommitFiles(item)
++        .then((entries) => {
++          setFilesByCommit((previous) => ({ ...previous, [id]: { status: 'ready', entries } }))
++        })
++        .catch((error: unknown) => {
++          // A failed read may be retried by folding and opening the commit again.
++          loadedCommitsRef.current.delete(id)
++          setFilesByCommit((previous) => ({
++            ...previous,
++            [id]: {
++              status: 'error',
++              error:
++                error instanceof Error
++                  ? error.message
++                  : translate(
++                      'auto.components.right.sidebar.GitHistoryPanel.6d1e0a7c3b',
++                      'Failed to load commit files'
++                    )
++            }
++          }))
++        })
++    },
++    [expanded, loadCommitFiles]
++  )
++  return { expanded, filesByCommit, toggle }
++}
++
++function RefBadge({ itemRef }: { itemRef: GitHistoryItemRef }): React.JSX.Element {
++  const color = itemRef.color ? graphColor(itemRef.color) : undefined
++  return (
++    <span
++      className="max-w-[8rem] truncate rounded-full border border-border px-1.5 py-0.5 text-2xs leading-none text-muted-foreground"
++      style={color ? { borderColor: color, color } : undefined}
++      title={itemRef.name}
++    >
++      {itemRef.name}
++    </span>
++  )
++}
++
++const ROW_CLASS =
++  'grid min-h-[26px] w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 px-3 py-0.5 text-left text-xs'
++
++/** One commit: clicking it shows its files below; the side button and the menu show it in Changes. */
++export function CommitRow({
++  viewModel,
++  preserveRefIds,
++  expanded,
++  scoped,
++  files,
++  onToggle,
++  onShowInChanges,
++  onOpenAll,
++  onOpenFile,
++  onCommitAction
++}: {
++  viewModel: GitHistoryItemViewModel
++  preserveRefIds?: readonly string[]
++  expanded: boolean
++  /** The commit the change scope shows. */
++  scoped: boolean
++  files: GitHistoryCommitFilesState | undefined
++  onToggle: () => void
++  onShowInChanges: () => void
++  onOpenAll: () => void
++  onOpenFile: (entry: GitBranchChangeEntry, event: SourceControlRowOpenEvent) => void
++  onCommitAction: (action: GitHistoryCommitAction, item: GitHistoryItem) => void
++}): React.JSX.Element {
++  const t = useTranslate()
++  const intlLocale = useIntlLocale()
++  const item = viewModel.historyItem
++  const refs = dedupeRemoteTrackingRefs(item.references ?? [], { preserveRefIds })
++  const refBadges =
++    refs.length > 0 ? (
++      <span className="flex shrink-0 items-center gap-1 overflow-hidden">
++        {refs.slice(0, 2).map((ref) => (
++          <RefBadge key={ref.id} itemRef={ref} />
++        ))}
++        {refs.length > 2 ? (
++          <span
++            className="text-2xs leading-none text-muted-foreground"
++            title={refs
++              .slice(2)
++              .map((ref) => ref.name)
++              .join(', ')}
++          >
++            +{refs.length - 2}
++          </span>
++        ) : null}
++      </span>
++    ) : (
++      <span />
++    )
++
++  // Incoming and outgoing rows mark where the branch and its upstream part; they are not commits.
++  if (viewModel.kind === 'incoming-changes' || viewModel.kind === 'outgoing-changes') {
++    return (
++      <div
++        className={cn(ROW_CLASS, 'cursor-default text-muted-foreground')}
++        data-testid="source-control-commits-boundary"
++      >
++        <GitHistoryGraphSvg viewModel={viewModel} />
++        <span className="min-w-0 truncate">{item.subject}</span>
++        {refBadges}
++      </div>
++    )
++  }
++
++  const showInChangesLabel = t(
++    'auto.components.right.sidebar.SourceControl.commitsSectionShowInChanges',
++    'Show in Changes'
++  )
++  const openAllLabel = t(
++    'auto.components.right.sidebar.SourceControl.commitsSectionOpenAll',
++    'Open all changes'
++  )
++  const meta = [item.author, formatGitHistoryTimestamp(item.timestamp, intlLocale)]
++    .filter(Boolean)
++    .join(' · ')
++  return (
++    <div data-testid="source-control-commits-item">
++      <ContextMenu>
++        <ContextMenuTrigger asChild>
++          <div className="group/commit relative">
++            <Tooltip>
++              <TooltipTrigger asChild>
++                <button
++                  type="button"
++                  aria-expanded={expanded}
++                  aria-label={
++                    expanded
++                      ? t(
++                          'auto.components.right.sidebar.SourceControl.commitsSectionHideFiles',
++                          'Hide files in commit {{value0}}: {{value1}}',
++                          { value0: shortCommitId(item), value1: item.subject }
++                        )
++                      : t(
++                          'auto.components.right.sidebar.SourceControl.commitsSectionShowFiles',
++                          'Show files in commit {{value0}}: {{value1}}',
++                          { value0: shortCommitId(item), value1: item.subject }
++                        )
++                  }
++                  data-testid="source-control-commits-row"
++                  className={cn(
++                    ROW_CLASS,
++                    'cursor-pointer outline-none transition-colors hover:bg-accent/40 focus-visible:bg-accent/40',
++                    scoped && 'bg-accent text-accent-foreground hover:bg-accent'
++                  )}
++                  onClick={onToggle}
++                >
++                  <GitHistoryGraphSvg viewModel={viewModel} />
++                  <span className="flex min-w-0 items-center gap-1 overflow-hidden">
++                    <ChevronDown
++                      aria-hidden="true"
++                      className={cn(
++                        'size-3 shrink-0 text-muted-foreground transition-transform',
++                        !expanded && '-rotate-90'
++                      )}
++                    />
++                    <span className="min-w-0 flex-1 truncate">{item.subject}</span>
++                  </span>
++                  {refBadges}
++                </button>
++              </TooltipTrigger>
++              <TooltipContent
++                side="top"
++                collisionPadding={8}
++                className="max-w-[min(76ch,var(--radix-tooltip-content-available-width))] break-words whitespace-pre-wrap"
++              >
++                {item.message || item.subject}
++              </TooltipContent>
++            </Tooltip>
++            {/* Shown on hover or focus, over the refs, so the row keeps its width for the subject. */}
++            <Button
++              type="button"
++              variant="ghost"
++              size="icon-xs"
++              title={showInChangesLabel}
++              aria-label={showInChangesLabel}
++              data-testid="source-control-commits-show-in-changes"
++              className="absolute right-2 top-1/2 size-5 -translate-y-1/2 bg-sidebar opacity-0 shadow-sm group-hover/commit:opacity-100 focus-visible:opacity-100"
++              onClick={(event) => {
++                event.stopPropagation()
++                onShowInChanges()
++              }}
++            >
++              <ListFilter className="size-3.5" />
++            </Button>
++          </div>
++        </ContextMenuTrigger>
++        <GitHistoryCommitContextMenu item={item} onAction={onCommitAction}>
++          <ContextMenuItem onSelect={onShowInChanges}>
++            <ListFilter className="size-3.5" />
++            {showInChangesLabel}
++          </ContextMenuItem>
++          <ContextMenuItem onSelect={onOpenAll}>
++            <Files className="size-3.5" />
++            {openAllLabel}
++          </ContextMenuItem>
++          <ContextMenuSeparator />
++        </GitHistoryCommitContextMenu>
++      </ContextMenu>
++      {expanded ? (
++        <div data-testid="source-control-commits-files">
++          <div className="flex items-center gap-2 border-l border-border/60 bg-muted/20 py-1 pl-9 pr-3 text-[11px] text-muted-foreground">
++            <span className="min-w-0 flex-1 truncate">{meta}</span>
++            <button
++              type="button"
++              className="shrink-0 hover:text-foreground hover:underline"
++              data-testid="source-control-commits-open-all"
++              onClick={onOpenAll}
++            >
++              {t(
++                'auto.components.right.sidebar.SourceControl.commitsSectionOpenAllShort',
++                'Open all'
++              )}
++            </button>
++          </div>
++          <GitHistoryCommitFiles state={files ?? { status: 'loading' }} onOpenFile={onOpenFile} />
++        </div>
++      ) : null}
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
+index c47196fac..626983ab6 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
+@@ -1,27 +1,15 @@
+ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+ import { Button } from '@/components/ui/button'
+-import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+ import { cn } from '@/lib/class-names'
+-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
++import { useTranslate } from '@/i18n/use-translate'
+ import {
+   buildDefaultGitHistoryColorMap,
+-  buildGitHistoryViewModels,
+-  type GitHistoryItemViewModel
++  buildGitHistoryViewModels
+ } from '../../../../../../shared/git/history/git-history-graph'
+-import type {
+-  GitHistoryItem,
+-  GitHistoryItemRef
+-} from '../../../../../../shared/git/history/git-history-types'
+-import { dedupeRemoteTrackingRefs } from '../../../../../../shared/git/history/git-history-ref-display'
+-import { GitHistoryGraphSvg, graphColor } from '../sync/git-history-graph-svg'
+-import {
+-  GitHistoryCommitContextMenu,
+-  type GitHistoryCommitAction
+-} from '../sync/git-history-commit-context-menu'
++import { CommitRow, useCommitFilesExpansion } from './commits-section-row'
++import { CommitsHeaderActions } from './commits-section-header-actions'
+ import { SectionHeader } from '../listing/section-header'
+-import { ALL_CHANGES_SCOPE, commitScopeFromPage, shortCommitId } from './change-scope'
+-import { commitMetaLine } from './change-scope-menu'
++import { ALL_CHANGES_SCOPE, commitScopeFromPage } from './change-scope'
+ import { useSectionOnScreen } from './section-viewport-presence'
+ import { useSourceControlScope } from './worktree-scope'
+ import type { SourceControlPanelModel } from './use-panel-model'
+@@ -124,88 +112,10 @@ function useCommitsListHeight(collapsed: boolean): {
+   return { height, startResize, handleResizeKeyDown }
+ }
+ 
+-function RefBadge({ itemRef }: { itemRef: GitHistoryItemRef }): React.JSX.Element {
+-  const color = itemRef.color ? graphColor(itemRef.color) : undefined
+-  return (
+-    <span
+-      className="max-w-[8rem] truncate rounded-full border border-border px-1.5 py-0.5 text-2xs leading-none text-muted-foreground"
+-      style={color ? { borderColor: color, color } : undefined}
+-      title={itemRef.name}
+-    >
+-      {itemRef.name}
+-    </span>
+-  )
+-}
+-
+-function CommitRow({
+-  viewModel,
+-  selected,
+-  preserveRefIds,
+-  onSelect,
+-  onCommitAction
+-}: {
+-  viewModel: GitHistoryItemViewModel
+-  selected: boolean
+-  preserveRefIds?: readonly string[]
+-  onSelect: () => void
+-  onCommitAction: (action: GitHistoryCommitAction, item: GitHistoryItem) => void
+-}): React.JSX.Element {
+-  const t = useTranslate()
+-  const intlLocale = useIntlLocale()
+-  const item = viewModel.historyItem
+-  const refs = dedupeRemoteTrackingRefs(item.references ?? [], { preserveRefIds })
+-  return (
+-    <ContextMenu>
+-      <Tooltip>
+-        <TooltipTrigger asChild>
+-          <ContextMenuTrigger asChild>
+-            <button
+-              type="button"
+-              aria-pressed={selected}
+-              aria-label={t(
+-                'auto.components.right.sidebar.SourceControl.commitsSectionShowCommit',
+-                'Show changes in commit {{value0}}: {{value1}}',
+-                { value0: shortCommitId(item), value1: item.subject }
+-              )}
+-              data-testid="source-control-commits-row"
+-              className={cn(
+-                'grid h-6 w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 px-3 text-left text-xs outline-none transition-colors hover:bg-accent/40 focus-visible:bg-accent/40',
+-                selected && 'bg-accent text-accent-foreground hover:bg-accent'
+-              )}
+-              onClick={onSelect}
+-            >
+-              <GitHistoryGraphSvg viewModel={viewModel} />
+-              <span className="min-w-0 truncate">{item.subject}</span>
+-              {refs.length > 0 ? (
+-                <span className="flex shrink-0 items-center gap-1 overflow-hidden">
+-                  {refs.slice(0, 2).map((ref) => (
+-                    <RefBadge key={ref.id} itemRef={ref} />
+-                  ))}
+-                  {refs.length > 2 ? (
+-                    <span className="text-2xs leading-none text-muted-foreground">
+-                      +{refs.length - 2}
+-                    </span>
+-                  ) : null}
+-                </span>
+-              ) : null}
+-            </button>
+-          </ContextMenuTrigger>
+-        </TooltipTrigger>
+-        <TooltipContent
+-          side="top"
+-          collisionPadding={8}
+-          className="max-w-[min(76ch,var(--radix-tooltip-content-available-width))] break-words whitespace-pre-wrap"
+-        >
+-          {item.message || item.subject}
+-          <div className="text-muted-foreground">{commitMetaLine(item, intlLocale)}</div>
+-        </TooltipContent>
+-      </Tooltip>
+-      <GitHistoryCommitContextMenu item={item} onAction={onCommitAction} />
+-    </ContextMenu>
+-  )
+-}
+-
+-/** The current branch's recent commits as a mini graph; picking one switches the change scope to it. */
++/**
++ * HEAD's recent commits as a mini graph. Clicking a commit lists its files below it; its side
++ * button and context menu show it in the change scope instead.
++ */
+ export function SourceControlCommitsSection({
+   model,
+   graphControl
+@@ -221,6 +131,9 @@ export function SourceControlCommitsSection({
+     fileListScrollElement,
+     commitsHistoryState: gitHistoryState,
+     handleCommitAction,
++    loadCommitFiles,
++    openCommitFile,
++    openHistoryCommitDiff,
+     refreshCommitsHistory: refreshGitHistory,
+     setChangeScope,
+     setCommitsSectionOnScreen,
+@@ -251,7 +164,10 @@ export function SourceControlCommitsSection({
+             buildDefaultGitHistoryColorMap(result),
+             result.currentRef,
+             result.remoteRef,
+-            result.baseRef
++            result.baseRef,
++            result.hasIncomingChanges,
++            result.hasOutgoingChanges,
++            result.mergeBase
+           )
+         : [],
+     [result]
+@@ -261,6 +177,8 @@ export function SourceControlCommitsSection({
+     [result]
+   )
+   const selectedId = changeScope.kind === 'commit' ? changeScope.commit.id : null
++  const { expanded, filesByCommit, toggle } = useCommitFilesExpansion(result, loadCommitFiles)
++  const loading = gitHistoryState.status === 'loading' || gitHistoryState.status === 'refreshing'
+ 
+   let status: string | null = null
+   if (gitHistoryState.status === 'error' && !result) {
+@@ -312,10 +230,24 @@ export function SourceControlCommitsSection({
+       )}
+       <SectionHeader
+         label={t('auto.components.right.sidebar.SourceControl.commitsSection', 'Commits')}
+-        count={result && !collapsed ? result.items.length : undefined}
++        count={
++          result && !collapsed ? `${result.items.length}${result.hasMore ? '+' : ''}` : undefined
++        }
+         isCollapsed={collapsed}
+         onToggle={() => toggleSection(COMMITS_SECTION_KEY)}
+-        actions={graphControl}
++        actions={
++          <CommitsHeaderActions
++            graphControl={graphControl}
++            loading={loading}
++            onRefresh={() => {
++              if (collapsed) {
++                toggleSection(COMMITS_SECTION_KEY)
++                return
++              }
++              void refreshGitHistory({ wakeWslDistro: true })
++            }}
++          />
++        }
+       />
+       {collapsed ? null : status ? (
+         <div className="flex items-center gap-2 px-4 py-2 text-xs text-muted-foreground">
+@@ -340,20 +272,25 @@ export function SourceControlCommitsSection({
+         >
+           {viewModels.map((viewModel) => {
+             const item = viewModel.historyItem
+-            const selected = item.id === selectedId
++            const scoped = item.id === selectedId
+             return (
+               <CommitRow
+-                key={item.id}
++                key={`${viewModel.kind}:${item.id}`}
+                 viewModel={viewModel}
+-                selected={selected}
+                 preserveRefIds={preserveRefIds}
+-                onCommitAction={handleCommitAction}
+-                // Picking the shown commit again returns to all changes.
+-                onSelect={() =>
++                expanded={expanded.has(item.id)}
++                scoped={scoped}
++                files={filesByCommit[item.id]}
++                onToggle={() => toggle(item)}
++                // Showing the scoped commit again returns to all changes.
++                onShowInChanges={() =>
+                   setChangeScope(
+-                    selected || !result ? ALL_CHANGES_SCOPE : commitScopeFromPage(item, result)
++                    scoped || !result ? ALL_CHANGES_SCOPE : commitScopeFromPage(item, result)
+                   )
+                 }
++                onOpenAll={() => void openHistoryCommitDiff(item)}
++                onOpenFile={(entry, event) => openCommitFile(item, entry, event)}
++                onCommitAction={handleCommitAction}
+               />
+             )
+           })}
+diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
+index d2ee55921..4d4a4d5fa 100644
+--- a/src/renderer/src/i18n/locales/de.json
++++ b/src/renderer/src/i18n/locales/de.json
+@@ -15813,8 +15813,15 @@
+             "operationRunChangedDescription": "Der Vorgang hat sich geändert, nachdem „Abbrechen“ gewählt wurde. Prüfe den aktuellen Stand und versuche es erneut.",
+             "operationRunUnknown": "Es ist nicht erkennbar, welcher Lauf angehalten ist, daher ist „Abbrechen“ hier deaktiviert. Aktualisiere die Quellcodeverwaltung oder brich ihn im Terminal ab.",
+             "commitsSection": "Commits",
+-            "commitsSectionShowCommit": "Änderungen in Commit {{value0}} anzeigen: {{value1}}",
+-            "commitsSectionResize": "Commits-Größe ändern"
++            "commitsSectionResize": "Commits-Größe ändern",
++            "commitsSectionShowInChanges": "In Änderungen anzeigen",
++            "commitsSectionOpenAll": "Alle Änderungen öffnen",
++            "commitsSectionOpenAllShort": "Alle öffnen",
++            "commitsSectionShowFiles": "Dateien in Commit {{value0}} anzeigen: {{value1}}",
++            "commitsSectionHideFiles": "Dateien in Commit {{value0}} ausblenden: {{value1}}",
++            "commitsSectionRefresh": "Commits aktualisieren",
++            "commitsSectionRefsHelp": "Was sind Refs?",
++            "commitsSectionRefsHelpBody": "Refs sind Branch- oder Tag-Namen, die genau auf diesen Commit zeigen. Sie erscheinen nur, wo Git einen benannten Ref für den Commit hat."
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
+diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
+index 947fec3e0..868540cfe 100644
+--- a/src/renderer/src/i18n/locales/en.json
++++ b/src/renderer/src/i18n/locales/en.json
+@@ -16614,8 +16614,15 @@
+             "operationRunChangedDescription": "The operation changed after Abort was chosen. Check its current state and try again.",
+             "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
+             "commitsSection": "Commits",
+-            "commitsSectionShowCommit": "Show changes in commit {{value0}}: {{value1}}",
+-            "commitsSectionResize": "Resize commits"
++            "commitsSectionResize": "Resize commits",
++            "commitsSectionShowInChanges": "Show in Changes",
++            "commitsSectionOpenAll": "Open all changes",
++            "commitsSectionOpenAllShort": "Open all",
++            "commitsSectionShowFiles": "Show files in commit {{value0}}: {{value1}}",
++            "commitsSectionHideFiles": "Hide files in commit {{value0}}: {{value1}}",
++            "commitsSectionRefresh": "Refresh commits",
++            "commitsSectionRefsHelp": "What are refs?",
++            "commitsSectionRefsHelpBody": "Refs are branch or tag names pointing at that exact commit. They only appear where Git has a named ref for the commit."
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Could not start the selected agent.",
+diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
+index 0dc891f74..439aa6a56 100644
+--- a/src/renderer/src/i18n/locales/es.json
++++ b/src/renderer/src/i18n/locales/es.json
+@@ -15252,8 +15252,15 @@
+             "operationRunChangedDescription": "La operación cambió después de elegir Abortar. Revisa su estado actual e inténtalo de nuevo.",
+             "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal.",
+             "commitsSection": "Commits",
+-            "commitsSectionShowCommit": "Mostrar cambios del commit {{value0}}: {{value1}}",
+-            "commitsSectionResize": "Cambiar el tamaño de las confirmaciones"
++            "commitsSectionResize": "Cambiar el tamaño de las confirmaciones",
++            "commitsSectionShowInChanges": "Mostrar en Cambios",
++            "commitsSectionOpenAll": "Abrir todos los cambios",
++            "commitsSectionOpenAllShort": "Abrir todo",
++            "commitsSectionShowFiles": "Mostrar archivos del commit {{value0}}: {{value1}}",
++            "commitsSectionHideFiles": "Ocultar archivos del commit {{value0}}: {{value1}}",
++            "commitsSectionRefresh": "Actualizar commits",
++            "commitsSectionRefsHelp": "¿Qué son las refs?",
++            "commitsSectionRefsHelpBody": "Las refs son nombres de ramas o etiquetas que apuntan exactamente a ese commit. Solo aparecen donde Git tiene una ref con nombre para el commit."
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "No se pudo iniciar el agente seleccionado.",
+diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
+index 941eccd62..a4e7f7189 100644
+--- a/src/renderer/src/i18n/locales/fr.json
++++ b/src/renderer/src/i18n/locales/fr.json
+@@ -15659,8 +15659,15 @@
+             "operationRunChangedDescription": "L'opération a changé après le choix d'Abandonner. Vérifiez son état actuel et réessayez.",
+             "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal.",
+             "commitsSection": "Commits",
+-            "commitsSectionShowCommit": "Afficher les modifications du commit {{value0}} : {{value1}}",
+-            "commitsSectionResize": "Redimensionner les commits"
++            "commitsSectionResize": "Redimensionner les commits",
++            "commitsSectionShowInChanges": "Afficher dans Modifications",
++            "commitsSectionOpenAll": "Ouvrir toutes les modifications",
++            "commitsSectionOpenAllShort": "Tout ouvrir",
++            "commitsSectionShowFiles": "Afficher les fichiers du commit {{value0}} : {{value1}}",
++            "commitsSectionHideFiles": "Masquer les fichiers du commit {{value0}} : {{value1}}",
++            "commitsSectionRefresh": "Actualiser les commits",
++            "commitsSectionRefsHelp": "Que sont les refs ?",
++            "commitsSectionRefsHelpBody": "Les refs sont des noms de branches ou d'étiquettes qui pointent exactement sur ce commit. Elles n'apparaissent que là où Git a une ref nommée pour le commit."
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
+diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
+index 8bba956ce..e6c2e89e4 100644
+--- a/src/renderer/src/i18n/locales/ja.json
++++ b/src/renderer/src/i18n/locales/ja.json
+@@ -14893,8 +14893,15 @@
+             "operationRunChangedDescription": "中止を選んだ後に操作が変わりました。現在の状態を確認して、もう一度お試しください。",
+             "operationRunUnknown": "どの実行が一時停止中か判別できないため、ここでは中止できません。ソース管理を更新するか、ターミナルで中止してください。",
+             "commitsSection": "コミット",
+-            "commitsSectionShowCommit": "コミット {{value0}} の変更を表示: {{value1}}",
+-            "commitsSectionResize": "コミットのサイズを変更"
++            "commitsSectionResize": "コミットのサイズを変更",
++            "commitsSectionShowInChanges": "変更に表示",
++            "commitsSectionOpenAll": "すべての変更を開く",
++            "commitsSectionOpenAllShort": "すべて開く",
++            "commitsSectionShowFiles": "コミット {{value0}} のファイルを表示: {{value1}}",
++            "commitsSectionHideFiles": "コミット {{value0}} のファイルを隠す: {{value1}}",
++            "commitsSectionRefresh": "コミットを更新",
++            "commitsSectionRefsHelp": "ref とは？",
++            "commitsSectionRefsHelpBody": "ref は、そのコミットを直接指すブランチ名やタグ名です。Git がそのコミットに名前付きの ref を持つ場合にのみ表示されます。"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "選択した Agent を開始できませんでした。",
+diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
+index 89aad881b..75a239477 100644
+--- a/src/renderer/src/i18n/locales/ko.json
++++ b/src/renderer/src/i18n/locales/ko.json
+@@ -15025,8 +15025,15 @@
+             "operationRunChangedDescription": "중단을 선택한 후 작업이 바뀌었습니다. 현재 상태를 확인하고 다시 시도하세요.",
+             "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로 고치거나 터미널에서 중단하세요.",
+             "commitsSection": "커밋",
+-            "commitsSectionShowCommit": "{{value0}} 커밋의 변경 사항 보기: {{value1}}",
+-            "commitsSectionResize": "커밋 크기 조정"
++            "commitsSectionResize": "커밋 크기 조정",
++            "commitsSectionShowInChanges": "변경 사항에 표시",
++            "commitsSectionOpenAll": "모든 변경 사항 열기",
++            "commitsSectionOpenAllShort": "모두 열기",
++            "commitsSectionShowFiles": "{{value0}} 커밋의 파일 표시: {{value1}}",
++            "commitsSectionHideFiles": "{{value0}} 커밋의 파일 숨기기: {{value1}}",
++            "commitsSectionRefresh": "커밋 새로 고침",
++            "commitsSectionRefsHelp": "ref란?",
++            "commitsSectionRefsHelpBody": "ref는 바로 그 커밋을 가리키는 브랜치 또는 태그 이름입니다. Git에 해당 커밋의 이름 있는 ref가 있을 때만 표시됩니다."
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
+diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
+index 2cf54b117..2fdaddd91 100644
+--- a/src/renderer/src/i18n/locales/pt.json
++++ b/src/renderer/src/i18n/locales/pt.json
+@@ -11972,8 +11972,15 @@
+             "operationRunChangedDescription": "A operação mudou depois que Abortar foi escolhido. Verifique o estado atual e tente novamente.",
+             "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal.",
+             "commitsSection": "Commits",
+-            "commitsSectionShowCommit": "Mostrar alterações do commit {{value0}}: {{value1}}",
+-            "commitsSectionResize": "Redimensionar commits"
++            "commitsSectionResize": "Redimensionar commits",
++            "commitsSectionShowInChanges": "Mostrar em Alterações",
++            "commitsSectionOpenAll": "Abrir todas as alterações",
++            "commitsSectionOpenAllShort": "Abrir tudo",
++            "commitsSectionShowFiles": "Mostrar arquivos do commit {{value0}}: {{value1}}",
++            "commitsSectionHideFiles": "Ocultar arquivos do commit {{value0}}: {{value1}}",
++            "commitsSectionRefresh": "Atualizar commits",
++            "commitsSectionRefsHelp": "O que são refs?",
++            "commitsSectionRefsHelpBody": "Refs são nomes de branches ou tags que apontam exatamente para esse commit. Só aparecem quando o Git tem uma ref nomeada para o commit."
+           },
+           "checks": {
+             "panel": {
+diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
+index 66f770f7d..45e8bab69 100644
+--- a/src/renderer/src/i18n/locales/ru.json
++++ b/src/renderer/src/i18n/locales/ru.json
+@@ -16737,8 +16737,15 @@
+             "operationRunChangedDescription": "Операция изменилась после выбора «Прервать». Проверьте её текущее состояние и попробуйте снова.",
+             "operationRunUnknown": "Не удаётся определить, какой запуск приостановлен, поэтому «Прервать» здесь недоступно. Обновите систему управления версиями или прервите его в терминале.",
+             "commitsSection": "Коммиты",
+-            "commitsSectionShowCommit": "Показать изменения в коммите {{value0}}: {{value1}}",
+-            "commitsSectionResize": "Изменить размер списка коммитов"
++            "commitsSectionResize": "Изменить размер списка коммитов",
++            "commitsSectionShowInChanges": "Показать в изменениях",
++            "commitsSectionOpenAll": "Открыть все изменения",
++            "commitsSectionOpenAllShort": "Открыть все",
++            "commitsSectionShowFiles": "Показать файлы коммита {{value0}}: {{value1}}",
++            "commitsSectionHideFiles": "Скрыть файлы коммита {{value0}}: {{value1}}",
++            "commitsSectionRefresh": "Обновить коммиты",
++            "commitsSectionRefsHelp": "Что такое ссылки (refs)?",
++            "commitsSectionRefsHelpBody": "Ссылки — это имена веток или тегов, которые указывают именно на этот коммит. Они видны, только если у Git есть именованная ссылка на коммит."
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Не удалось запустить выбранного агента.",
+diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
+index 375580983..d470fcf17 100644
+--- a/src/renderer/src/i18n/locales/tr.json
++++ b/src/renderer/src/i18n/locales/tr.json
+@@ -15822,8 +15822,15 @@
+             "operationRunChangedDescription": "İptal seçildikten sonra işlem değişti. Güncel durumunu kontrol edip tekrar deneyin.",
+             "operationRunUnknown": "Hangi çalıştırmanın duraklatıldığı anlaşılamıyor, bu yüzden İptal burada kapalı. Kaynak Denetimi’ni yenileyin veya bir terminalde iptal edin.",
+             "commitsSection": "Commit'ler",
+-            "commitsSectionShowCommit": "{{value0}} commit'indeki değişiklikleri göster: {{value1}}",
+-            "commitsSectionResize": "Commit'leri yeniden boyutlandır"
++            "commitsSectionResize": "Commit'leri yeniden boyutlandır",
++            "commitsSectionShowInChanges": "Değişikliklerde göster",
++            "commitsSectionOpenAll": "Tüm değişiklikleri aç",
++            "commitsSectionOpenAllShort": "Tümünü aç",
++            "commitsSectionShowFiles": "{{value0}} commit'indeki dosyaları göster: {{value1}}",
++            "commitsSectionHideFiles": "{{value0}} commit'indeki dosyaları gizle: {{value1}}",
++            "commitsSectionRefresh": "Commit'leri yenile",
++            "commitsSectionRefsHelp": "Ref nedir?",
++            "commitsSectionRefsHelpBody": "Ref'ler, tam olarak o commit'i gösteren dal veya etiket adlarıdır. Yalnızca Git'te commit için adlandırılmış bir ref olduğunda görünür."
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "Seçilen ajan başlatılamadı.",
+diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
+index 0c4cb1d92..1934afa8c 100644
+--- a/src/renderer/src/i18n/locales/zh-Hant.json
++++ b/src/renderer/src/i18n/locales/zh-Hant.json
+@@ -15638,8 +15638,15 @@
+             "operationRunChangedDescription": "選擇中止後，操作已變更。請檢查目前狀態後再試一次。",
+             "operationRunUnknown": "無法判斷哪一次執行已暫停，因此這裡無法中止。請重新整理原始碼控制，或在終端機中中止。",
+             "commitsSection": "提交",
+-            "commitsSectionShowCommit": "顯示提交 {{value0}} 中的變更：{{value1}}",
+-            "commitsSectionResize": "調整提交大小"
++            "commitsSectionResize": "調整提交大小",
++            "commitsSectionShowInChanges": "在變更中顯示",
++            "commitsSectionOpenAll": "開啟所有變更",
++            "commitsSectionOpenAllShort": "全部開啟",
++            "commitsSectionShowFiles": "顯示提交 {{value0}} 中的檔案：{{value1}}",
++            "commitsSectionHideFiles": "隱藏提交 {{value0}} 中的檔案：{{value1}}",
++            "commitsSectionRefresh": "重新整理提交",
++            "commitsSectionRefsHelp": "什麼是 ref？",
++            "commitsSectionRefsHelpBody": "ref 是直接指向該提交的分支或標籤名稱。只有當 Git 對該提交有具名 ref 時才會顯示。"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "無法啟動選定的代理程式。",
+diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
+index d2d130903..d6cb1ecc8 100644
+--- a/src/renderer/src/i18n/locales/zh.json
++++ b/src/renderer/src/i18n/locales/zh.json
+@@ -14964,8 +14964,15 @@
+             "operationRunChangedDescription": "选择中止后，操作已更改。请检查当前状态后重试。",
+             "operationRunUnknown": "无法判断哪一次运行已暂停，因此这里无法中止。请刷新源代码管理，或在终端中中止。",
+             "commitsSection": "提交",
+-            "commitsSectionShowCommit": "显示提交 {{value0}} 中的更改：{{value1}}",
+-            "commitsSectionResize": "调整提交大小"
++            "commitsSectionResize": "调整提交大小",
++            "commitsSectionShowInChanges": "在更改中显示",
++            "commitsSectionOpenAll": "打开所有更改",
++            "commitsSectionOpenAllShort": "全部打开",
++            "commitsSectionShowFiles": "显示提交 {{value0}} 中的文件：{{value1}}",
++            "commitsSectionHideFiles": "隐藏提交 {{value0}} 中的文件：{{value1}}",
++            "commitsSectionRefresh": "刷新提交",
++            "commitsSectionRefsHelp": "什么是 ref？",
++            "commitsSectionRefsHelpBody": "ref 是直接指向该提交的分支或标签名称。只有当 Git 对该提交有具名 ref 时才会显示。"
+           },
+           "SourceControlAgentActionDialog": {
+             "8e856842d1": "无法启动选定的代理",
