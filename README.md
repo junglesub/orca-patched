@@ -14,12 +14,13 @@ After that, the app checks this repository's latest release (`releases/latest/do
 
 ## Patches
 
-| Patch                                          | What it does                                                                                                                                                 |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `patches/0001-restore-inline-mini-graph.patch` | Adds a collapsible, resizable **Commits** section with a mini graph at the bottom of Source Control → Changes.                                               |
-| `patches/9001-fork-windows-updates.patch`      | Release settings: app updates come from this repository, and Windows builds are unsigned.                                                                    |
-| `patches/9002-fork-branding.patch`             | Names the app "Orca Patched by junglesub" and adds a PATCHED label next to the titlebar logo. The release build also adds a [P] to the app icon (see below). |
-| `patches/9003-patched-settings.patch`          | Adds an **Orca Patched** group to Settings → General, with a switch that hides the floating workspace button.                                                |
+| Patch                                          | What it does                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `patches/0001-restore-inline-mini-graph.patch` | Adds a collapsible, resizable **Commits** section with a mini graph at the bottom of Source Control → Changes.                                                                                                                                                                                              |
+| `patches/9001-fork-windows-updates.patch`      | Release settings: app updates come from this repository, and Windows builds are unsigned.                                                                                                                                                                                                                   |
+| `patches/9002-fork-branding.patch`             | Names the app "Orca Patched by junglesub" and adds a PATCHED label next to the titlebar logo. The release build also adds a [P] to the app icon (see below).                                                                                                                                                |
+| `patches/9003-patched-settings.patch`          | Adds an **Orca Patched** group to Settings → General, with a switch that hides the floating workspace button.                                                                                                                                                                                               |
+| `patches/9004-section-layout.patch`            | Each Source Control section (Changes, Staged, Committed, …) scrolls on its own. A switch in Settings → General → Orca Patched, also in the Source Control **⋯** menu, picks between sections that take only the space they need and sections that keep a fixed share, with a draggable border between them. |
 
 ## How a release is made
 
