@@ -11,7 +11,8 @@ whole list scrolling together.
 A new fork setting, orcaPatchedSourceControlFixedSections, picks the
 layout. Off (the default), a section takes only the space its files
 need; when they overflow, sections smaller than a fair share keep their
-size and the larger ones share the rest in proportion to their content.
+size and the larger ones share the rest equally, so one huge section
+cannot squeeze the others.
 On, the open sections keep a fixed share, equal until the border between
 two of them is dragged, and an almost empty section keeps its space. The
 split is kept in localStorage.
@@ -23,7 +24,7 @@ task-folder panels keep the single scrolling list.
  .../source-control/listing/branch-section.tsx | 100 +++---
  .../listing/uncommitted-sections.tsx          |  72 ++--
  .../orca-patched/section-layout-context.ts    |  16 +
- .../section-layout-measure.test.ts            |  31 ++
+ .../section-layout-measure.test.ts            |  35 ++
  .../orca-patched/section-layout-measure.ts    | 118 +++++++
  .../orca-patched/section-layout-menu-item.tsx |  30 ++
  .../orca-patched/section-layout-parts.tsx     |  85 +++++
@@ -33,7 +34,7 @@ task-folder panels keep the single scrolling list.
  .../source-control/panel/panel-ready.tsx      |   1 +
  .../orca-patched/OrcaPatchedSettings.tsx      |  36 +-
  .../settings/orca-patched-settings-types.ts   |   5 +
- 13 files changed, 792 insertions(+), 233 deletions(-)
+ 13 files changed, 796 insertions(+), 233 deletions(-)
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
@@ -297,10 +298,10 @@ index 000000000..7a4acd7d6
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
 new file mode 100644
-index 000000000..8253faefe
+index 000000000..878073965
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,35 @@
 +import { describe, expect, it } from 'vitest'
 +import { fitBodyHeights, fixedBodyHeights } from './section-layout-measure'
 +
@@ -309,9 +310,13 @@ index 000000000..8253faefe
 +    expect(fitBodyHeights([48, 120], 400)).toEqual([48, 120])
 +  })
 +
-+  it('keeps small sections whole and lets the large ones share the rest by size', () => {
-+    // 48 fits a third of 600; the other two split the remaining 552 in proportion 2400 : 7200.
-+    expect(fitBodyHeights([48, 2400, 7200], 600)).toEqual([48, 138, 414])
++  it('keeps small sections whole and splits the rest equally among the large ones', () => {
++    // 48 fits a third of 600; the other two split the remaining 552 equally.
++    expect(fitBodyHeights([48, 2400, 7200], 600)).toEqual([48, 276, 276])
++  })
++
++  it('does not let one huge section squeeze the other large ones', () => {
++    expect(fitBodyHeights([12000, 960, 1440], 552)).toEqual([184, 184, 184])
 +  })
 +
 +  it('never shrinks an overflowing section below a few rows', () => {
@@ -334,7 +339,7 @@ index 000000000..8253faefe
 +})
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
 new file mode 100644
-index 000000000..19418a43d
+index 000000000..33e0dec1c
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
 @@ -0,0 +1,118 @@
@@ -439,10 +444,10 @@ index 000000000..19418a43d
 +    }
 +    open = open.filter((index) => contents[index] > share)
 +  }
-+  const total = open.reduce((sum, index) => sum + contents[index], 0)
++  // The rest is split equally: a section with many more files must not squeeze the others.
++  const share = open.length > 0 ? remaining / open.length : 0
 +  for (const index of open) {
-+    const floor = Math.min(contents[index], FIT_MIN_ROWS * ROW_HEIGHT)
-+    heights[index] = Math.max(floor, total > 0 ? (remaining * contents[index]) / total : 0)
++    heights[index] = Math.max(Math.min(contents[index], FIT_MIN_ROWS * ROW_HEIGHT), share)
 +  }
 +  return heights.map((height) => Math.floor(height))
 +}
@@ -585,7 +590,7 @@ index 000000000..f312e4709
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx
 new file mode 100644
-index 000000000..bde3d6cbc
+index 000000000..d4e435893
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx
 @@ -0,0 +1,210 @@
@@ -593,7 +598,7 @@ index 000000000..bde3d6cbc
 +// Files) share the space between the file-list header and the Commits section, and each section
 +// scrolls on its own. Two layouts, switched by `orcaPatchedSourceControlFixedSections`:
 +// - fit (default): a section takes what it needs; when they overflow, sections smaller than a fair
-+//   share keep their size and the larger ones split the rest in proportion to their content.
++//   share keep their size and the larger ones split the rest equally.
 +// - fixed: open sections split the space by weight (equal at first) and keep it even when nearly
 +//   empty; the border above a section drags to move space between it and the open one above.
 +// Folder cards and task-folder panels keep upstream's single scrolling list.
