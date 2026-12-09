@@ -14951,7 +14951,8 @@
             "operationRunChangedDescription": "选择中止后，操作已更改。请检查当前状态后重试。",
             "operationRunUnknown": "无法判断哪一次运行已暂停，因此这里无法中止。请刷新源代码管理，或在终端中中止。",
             "commitsSection": "提交",
-            "commitsSectionShowCommit": "显示提交 {{value0}} 中的更改：{{value1}}"
+            "commitsSectionShowCommit": "显示提交 {{value0}} 中的更改：{{value1}}",
+            "commitsSectionResize": "调整提交大小"
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "无法启动选定的代理",

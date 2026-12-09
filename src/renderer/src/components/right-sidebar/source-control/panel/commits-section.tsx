@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react'
-import { useKeepFloatingTerminalTriggerClear } from '@/components/floating-terminal/trigger/floating-terminal-trigger-keep-clear'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -28,6 +27,102 @@ import { useSourceControlScope } from './worktree-scope'
 import type { SourceControlPanelModel } from './use-panel-model'
 
 import { COMMITS_SECTION_KEY } from './commits-section-key'
+
+const DEFAULT_COMMITS_LIST_HEIGHT = 256
+const MIN_COMMITS_LIST_HEIGHT = 96
+const MAX_COMMITS_LIST_HEIGHT = 520
+const MAX_COMMITS_LIST_VIEWPORT_HEIGHT = '33vh'
+
+function clampCommitsListHeight(height: number): number {
+  return Math.min(MAX_COMMITS_LIST_HEIGHT, Math.max(MIN_COMMITS_LIST_HEIGHT, height))
+}
+
+type CommitsResizeSession = {
+  startY: number
+  startHeight: number
+  previousCursor: string
+  previousUserSelect: string
+}
+
+/** The commit list's height, set by dragging the section's top edge or with the arrow keys. */
+function useCommitsListHeight(collapsed: boolean): {
+  height: number
+  startResize: (event: React.PointerEvent<HTMLDivElement>) => void
+  handleResizeKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void
+} {
+  const [height, setHeight] = useState(DEFAULT_COMMITS_LIST_HEIGHT)
+  const sessionRef = useRef<CommitsResizeSession | null>(null)
+
+  const stopResize = useCallback((): void => {
+    const session = sessionRef.current
+    if (!session) {
+      return
+    }
+    sessionRef.current = null
+    document.body.style.cursor = session.previousCursor
+    document.body.style.userSelect = session.previousUserSelect
+  }, [])
+
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent): void => {
+      const session = sessionRef.current
+      if (session) {
+        // The handle sits on the top edge, so dragging up grows the list.
+        setHeight(clampCommitsListHeight(session.startHeight + session.startY - event.clientY))
+      }
+    }
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', stopResize)
+    window.addEventListener('pointercancel', stopResize)
+    window.addEventListener('blur', stopResize)
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', stopResize)
+      window.removeEventListener('pointercancel', stopResize)
+      window.removeEventListener('blur', stopResize)
+      stopResize()
+    }
+  }, [stopResize])
+
+  const startResize = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>): void => {
+      if (collapsed) {
+        return
+      }
+      event.preventDefault()
+      sessionRef.current = {
+        startY: event.clientY,
+        startHeight: height,
+        previousCursor: document.body.style.cursor,
+        previousUserSelect: document.body.style.userSelect
+      }
+      document.body.style.cursor = 'row-resize'
+      document.body.style.userSelect = 'none'
+      event.currentTarget.setPointerCapture(event.pointerId)
+    },
+    [collapsed, height]
+  )
+
+  const handleResizeKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>): void => {
+    const step = event.shiftKey ? 32 : 16
+    const next =
+      event.key === 'ArrowUp'
+        ? (value: number) => value + step
+        : event.key === 'ArrowDown'
+          ? (value: number) => value - step
+          : event.key === 'Home'
+            ? () => MIN_COMMITS_LIST_HEIGHT
+            : event.key === 'End'
+              ? () => MAX_COMMITS_LIST_HEIGHT
+              : null
+    if (next) {
+      event.preventDefault()
+      setHeight((value) => clampCommitsListHeight(next(value)))
+    }
+  }, [])
+
+  return { height, startResize, handleResizeKeyDown }
+}
 
 function RefBadge({ itemRef }: { itemRef: GitHistoryItemRef }): React.JSX.Element {
   const color = itemRef.color ? graphColor(itemRef.color) : undefined
@@ -136,16 +231,13 @@ export function SourceControlCommitsSection({
   const [observeOnScreen, onScreen] = useSectionOnScreen(
     embedded ? 'viewport' : fileListScrollElement
   )
-  const dockRef = useRef<HTMLDivElement | null>(null)
   const sectionRef = useCallback(
     (node: HTMLDivElement | null) => {
-      dockRef.current = node
       observeOnScreen(node)
     },
     [observeOnScreen]
   )
-  // Docked at the sidebar's bottom edge, where the floating terminal button rests by default.
-  useKeepFloatingTerminalTriggerClear(dockRef, !embedded)
+  const { height: listHeight, startResize, handleResizeKeyDown } = useCommitsListHeight(collapsed)
   useEffect(() => {
     setCommitsSectionOnScreen(onScreen)
   }, [onScreen, setCommitsSectionOnScreen])
@@ -195,11 +287,29 @@ export function SourceControlCommitsSection({
       ref={sectionRef}
       data-testid="source-control-commits-section"
       className={cn(
-        'mt-auto shrink-0 border-t border-border',
+        'relative mt-auto shrink-0 border-t border-border',
         // Docked as reference context while the file list scrolls above it.
         !embedded && 'sticky bottom-0 z-10 bg-sidebar'
       )}
     >
+      {collapsed ? null : (
+        <div
+          role="separator"
+          aria-label={t(
+            'auto.components.right.sidebar.SourceControl.commitsSectionResize',
+            'Resize commits'
+          )}
+          aria-orientation="horizontal"
+          aria-valuemin={MIN_COMMITS_LIST_HEIGHT}
+          aria-valuemax={MAX_COMMITS_LIST_HEIGHT}
+          aria-valuenow={listHeight}
+          tabIndex={0}
+          data-testid="source-control-commits-resize"
+          className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize outline-none focus-visible:bg-ring/30"
+          onPointerDown={startResize}
+          onKeyDown={handleResizeKeyDown}
+        />
+      )}
       <SectionHeader
         label={t('auto.components.right.sidebar.SourceControl.commitsSection', 'Commits')}
         count={result && !collapsed ? result.items.length : undefined}
@@ -224,7 +334,10 @@ export function SourceControlCommitsSection({
           ) : null}
         </div>
       ) : (
-        <div className="max-h-[min(256px,33vh)] overflow-y-auto pb-1 scrollbar-sleek">
+        <div
+          className="overflow-y-auto pb-1 scrollbar-sleek"
+          style={{ maxHeight: `min(${listHeight}px, ${MAX_COMMITS_LIST_VIEWPORT_HEIGHT})` }}
+        >
           {viewModels.map((viewModel) => {
             const item = viewModel.historyItem
             const selected = item.id === selectedId

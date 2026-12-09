@@ -15242,7 +15242,8 @@
             "operationRunChangedDescription": "La operación cambió después de elegir Abortar. Revisa su estado actual e inténtalo de nuevo.",
             "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal.",
             "commitsSection": "Commits",
-            "commitsSectionShowCommit": "Mostrar cambios del commit {{value0}}: {{value1}}"
+            "commitsSectionShowCommit": "Mostrar cambios del commit {{value0}}: {{value1}}",
+            "commitsSectionResize": "Cambiar el tamaño de las confirmaciones"
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "No se pudo iniciar el agente seleccionado.",

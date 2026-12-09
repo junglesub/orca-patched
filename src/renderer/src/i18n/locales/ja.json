@@ -14884,7 +14884,8 @@
             "operationRunChangedDescription": "中止を選んだ後に操作が変わりました。現在の状態を確認して、もう一度お試しください。",
             "operationRunUnknown": "どの実行が一時停止中か判別できないため、ここでは中止できません。ソース管理を更新するか、ターミナルで中止してください。",
             "commitsSection": "コミット",
-            "commitsSectionShowCommit": "コミット {{value0}} の変更を表示: {{value1}}"
+            "commitsSectionShowCommit": "コミット {{value0}} の変更を表示: {{value1}}",
+            "commitsSectionResize": "コミットのサイズを変更"
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "選択した Agent を開始できませんでした。",
