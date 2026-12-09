@@ -16614,7 +16614,8 @@
             "operationRunChangedDescription": "The operation changed after Abort was chosen. Check its current state and try again.",
             "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
             "commitsSection": "Commits",
-            "commitsSectionShowCommit": "Show changes in commit {{value0}}: {{value1}}"
+            "commitsSectionShowCommit": "Show changes in commit {{value0}}: {{value1}}",
+            "commitsSectionResize": "Resize commits"
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "Could not start the selected agent.",

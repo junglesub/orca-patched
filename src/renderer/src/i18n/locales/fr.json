@@ -15649,7 +15649,8 @@
             "operationRunChangedDescription": "L'opération a changé après le choix d'Abandonner. Vérifiez son état actuel et réessayez.",
             "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal.",
             "commitsSection": "Commits",
-            "commitsSectionShowCommit": "Afficher les modifications du commit {{value0}} : {{value1}}"
+            "commitsSectionShowCommit": "Afficher les modifications du commit {{value0}} : {{value1}}",
+            "commitsSectionResize": "Redimensionner les commits"
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
