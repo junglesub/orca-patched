@@ -29,6 +29,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { DefaultWindowsProjectRuntimeSetting } from './project-runtime/DefaultWindowsProjectRuntimeSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
+import { OrcaPatchedSettingsSection } from '../orca-patched/OrcaPatchedSettings'
 import { GeneralSearchResults } from './GeneralSearchResults'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
 import { useOpenInMenuDraft } from './OpenInMenuSetting'
@@ -156,6 +157,11 @@ function GeneralRootSettings({
   }
   return (
     <>
+      <OrcaPatchedSettingsSection
+        query={query}
+        settings={settings}
+        updateSettings={updateSettings}
+      />
       {matchesSettingsSearch(query, tabsEntries) ? (
         <SettingsGroup title={t('settings.general.tabs.title', 'Tabs')}>
           <RecentTabOrderControl

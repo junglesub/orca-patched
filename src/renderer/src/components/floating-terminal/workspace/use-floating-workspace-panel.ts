@@ -38,6 +38,10 @@ export function useFloatingWorkspacePanel() {
     (s) => s.settings?.floatingTerminalTriggerLocation ?? 'floating-button'
   )
   const statusBarVisible = useAppStore((s) => s.statusBarVisible)
+  // Orca Patched: the button can be hidden; the shortcut and the status bar launcher still work.
+  const hideButtonByPatch = useAppStore(
+    (s) => s.settings?.orcaPatchedHideFloatingWorkspaceButton === true
+  )
   const visibleTabCount = useAppStore(selectFloatingVisibleTabCount)
 
   // Return focus to the prior surface when hotkey-minimizing the overlay.
@@ -130,7 +134,9 @@ export function useFloatingWorkspacePanel() {
   const shouldMountPanel = enabled && (open || (enabledInSettings && visibleTabCount > 0))
   // The status bar has no launcher when the saved setting is off.
   const showToggleButton =
-    enabled && (!enabledInSettings || triggerLocation === 'floating-button' || !statusBarVisible)
+    enabled &&
+    !hideButtonByPatch &&
+    (!enabledInSettings || triggerLocation === 'floating-button' || !statusBarVisible)
   // Stable identity lets memoized root surfaces skip the App render each workspace switch causes.
   return useMemo(
     () => ({
