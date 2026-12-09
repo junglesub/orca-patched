@@ -1,0 +1,1265 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 07:57:46 +0000
+Subject: [PATCH] feat(orca-patched): Source Control sections scroll on their
+ own, fit or fixed
+
+The sections between the file-list header and the Commits section now
+share the panel's height, and each one scrolls on its own instead of the
+whole list scrolling together.
+
+A new fork setting, orcaPatchedSourceControlFixedSections, picks the
+layout. Off (the default), a section takes only the space its files
+need; when they overflow, sections smaller than a fair share keep their
+size and the larger ones share the rest equally, so one huge section
+cannot squeeze the others.
+On, the open sections keep a fixed share, equal until the border between
+two of them is dragged, and an almost empty section keeps its space. The
+split is kept in localStorage.
+
+The switch sits in Settings > General > Orca Patched with the PATCHED
+badge, and in the Source Control overflow menu. Folder cards and
+task-folder panels keep the single scrolling list.
+---
+ .../source-control/listing/branch-section.tsx | 100 +++---
+ .../listing/uncommitted-sections.tsx          |  72 ++--
+ .../orca-patched/section-layout-context.ts    |  16 +
+ .../section-layout-measure.test.ts            |  35 ++
+ .../orca-patched/section-layout-measure.ts    | 118 +++++++
+ .../orca-patched/section-layout-menu-item.tsx |  30 ++
+ .../orca-patched/section-layout-parts.tsx     |  85 +++++
+ .../orca-patched/section-layout.tsx           | 210 ++++++++++++
+ .../panel/header-overflow-menu.tsx            |   7 +
+ .../source-control/panel/panel-content.tsx    | 314 +++++++++---------
+ .../source-control/panel/panel-ready.tsx      |   1 +
+ .../orca-patched/OrcaPatchedSettings.tsx      |  36 +-
+ .../settings/orca-patched-settings-types.ts   |   5 +
+ 13 files changed, 796 insertions(+), 233 deletions(-)
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-menu-item.tsx
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx
+
+diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
+index 633482541..9d723a9b6 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
+@@ -13,6 +13,7 @@ import { SectionHeader } from './section-header'
+ import { formatSourceControlRefLabel } from '../panel/branch-context-stats'
+ import { SourceControlBranchTreeDirectoryRow } from './tree-directory-rows'
+ import { VirtualizedList } from '../../../ui/virtualized-list'
++import { OrcaPatchedSection, OrcaPatchedSectionBody } from '../orca-patched/section-layout'
+ 
+ /** Count title for Committed on Branch: what its file count measures against the compare base. */
+ export function branchSectionCountTitle(
+@@ -89,7 +90,7 @@ export function SourceControlBranchSection({
+   const collapsed = collapsedSections.has(sectionKey)
+ 
+   return (
+-    <div>
++    <OrcaPatchedSection sectionKey={sectionKey} collapsed={collapsed}>
+       <SectionHeader
+         label={label}
+         count={fileCount}
+@@ -113,61 +114,66 @@ export function SourceControlBranchSection({
+           ) : undefined
+         }
+       />
+-      {!collapsed &&
+-        (children ??
+-          (sourceControlViewMode === 'tree' ? (
+-            <VirtualizedList
+-              rows={visibleBranchTreeRows}
+-              scrollElement={fileListScrollElement}
+-              getRowKey={(node) => node.key}
+-              renderRow={(node) => {
+-                if (node.type === 'directory') {
++      {!collapsed && (
++        <OrcaPatchedSectionBody fallbackScrollElement={fileListScrollElement}>
++          {(scrollElement) =>
++            children ??
++            (sourceControlViewMode === 'tree' ? (
++              <VirtualizedList
++                rows={visibleBranchTreeRows}
++                scrollElement={scrollElement}
++                getRowKey={(node) => node.key}
++                renderRow={(node) => {
++                  if (node.type === 'directory') {
++                    return (
++                      <SourceControlBranchTreeDirectoryRow
++                        key={node.key}
++                        node={node}
++                        isCollapsed={collapsedTreeDirs.has(node.key)}
++                        onToggle={() => toggleTreeDir(node.key)}
++                      />
++                    )
++                  }
+                   return (
+-                    <SourceControlBranchTreeDirectoryRow
++                    <BranchEntryRow
+                       key={node.key}
+-                      node={node}
+-                      isCollapsed={collapsedTreeDirs.has(node.key)}
+-                      onToggle={() => toggleTreeDir(node.key)}
++                      entry={node.entry}
++                      currentWorktreeId={currentWorktreeId}
++                      worktreePath={worktreePath}
++                      depth={node.depth}
++                      isOpenFile={activeOpenRowKeys.has(node.key)}
++                      onRevealInExplorer={revealInExplorer}
++                      connectionId={activeConnectionId}
++                      onOpen={(event) => openEntry(node.entry, event)}
++                      commentCount={diffCommentCountByPath.get(node.entry.path) ?? 0}
++                      showPathHint={false}
+                     />
+                   )
+-                }
+-                return (
++                }}
++              />
++            ) : (
++              <VirtualizedList
++                rows={filteredBranchEntries}
++                scrollElement={scrollElement}
++                getRowKey={(entry) => `branch::${entry.path}`}
++                renderRow={(entry) => (
+                   <BranchEntryRow
+-                    key={node.key}
+-                    entry={node.entry}
++                    key={`branch::${entry.path}`}
++                    isOpenFile={activeOpenRowKeys.has(`branch::${entry.path}`)}
++                    entry={entry}
+                     currentWorktreeId={currentWorktreeId}
+                     worktreePath={worktreePath}
+-                    depth={node.depth}
+-                    isOpenFile={activeOpenRowKeys.has(node.key)}
+                     onRevealInExplorer={revealInExplorer}
+                     connectionId={activeConnectionId}
+-                    onOpen={(event) => openEntry(node.entry, event)}
+-                    commentCount={diffCommentCountByPath.get(node.entry.path) ?? 0}
+-                    showPathHint={false}
++                    onOpen={(event) => openEntry(entry, event)}
++                    commentCount={diffCommentCountByPath.get(entry.path) ?? 0}
+                   />
+-                )
+-              }}
+-            />
+-          ) : (
+-            <VirtualizedList
+-              rows={filteredBranchEntries}
+-              scrollElement={fileListScrollElement}
+-              getRowKey={(entry) => `branch::${entry.path}`}
+-              renderRow={(entry) => (
+-                <BranchEntryRow
+-                  key={`branch::${entry.path}`}
+-                  isOpenFile={activeOpenRowKeys.has(`branch::${entry.path}`)}
+-                  entry={entry}
+-                  currentWorktreeId={currentWorktreeId}
+-                  worktreePath={worktreePath}
+-                  onRevealInExplorer={revealInExplorer}
+-                  connectionId={activeConnectionId}
+-                  onOpen={(event) => openEntry(entry, event)}
+-                  commentCount={diffCommentCountByPath.get(entry.path) ?? 0}
+-                />
+-              )}
+-            />
+-          )))}
+-    </div>
++                )}
++              />
++            ))
++          }
++        </OrcaPatchedSectionBody>
++      )}
++    </OrcaPatchedSection>
+   )
+ }
+diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
+index bd9e51343..71f373312 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
+@@ -14,6 +14,7 @@ import {
+ import { ActionButton } from './action-button'
+ import { SectionHeader } from './section-header'
+ import { SourceControlSectionFileList } from './section-file-list'
++import { OrcaPatchedSection, OrcaPatchedSectionBody } from '../orca-patched/section-layout'
+ import { useSourceControlScope } from '../panel/worktree-scope'
+ import {
+   getSourceControlSectionViewAction,
+@@ -109,7 +110,7 @@ export function SourceControlUncommittedSections(props: {
+         const sectionLabel = id === 'conflicts' ? CONFLICTS_SECTION_LABEL : SECTION_LABELS[area]
+         const sectionViewAction = getSourceControlSectionViewAction(actionSection)
+         return (
+-          <div key={id}>
++          <OrcaPatchedSection key={id} sectionKey={id} collapsed={isCollapsed}>
+             <SectionHeader
+               label={t(sectionLabel.key, sectionLabel.fallback)}
+               count={items.length}
+@@ -183,39 +184,44 @@ export function SourceControlUncommittedSections(props: {
+               }
+             />
+             {!isCollapsed && (
+-              <div className={embedded ? 'py-px' : undefined}>
+-                <SourceControlSectionFileList
+-                  treeRows={props.visibleTreeRowsBySection[id] ?? []}
+-                  listRows={props.visibleListRowsBySection[id] ?? []}
+-                  sourceControlViewMode={props.sourceControlViewMode}
+-                  fileListScrollElement={props.fileListScrollElement}
+-                  normalizedFilter={props.normalizedFilter}
+-                  isExecutingBulk={props.isExecutingBulk}
+-                  collapsedTreeDirs={props.collapsedTreeDirs}
+-                  toggleTreeDir={props.toggleTreeDir}
+-                  requestDiscardPaths={props.requestDiscardPaths}
+-                  handleStageAllPaths={props.handleStageAllPaths}
+-                  handleUnstagePaths={props.handleUnstagePaths}
+-                  expandedSubmoduleKeys={props.expandedSubmoduleKeys}
+-                  toggleSubmodule={props.toggleSubmodule}
+-                  currentWorktreeId={props.currentWorktreeId}
+-                  worktreePath={props.worktreePath}
+-                  selectedKeySet={props.selectedKeySet}
+-                  activeOpenRowKeys={props.activeOpenRowKeys}
+-                  handleSelect={props.handleSelect}
+-                  handleContextMenu={props.handleContextMenu}
+-                  revealInExplorer={props.revealInExplorer}
+-                  activeConnectionId={props.activeConnectionId}
+-                  handleOpenDiff={props.handleOpenDiff}
+-                  handleStage={props.handleStage}
+-                  handleResolveConflict={props.handleResolveConflict}
+-                  handleUnstage={props.handleUnstage}
+-                  requestDiscardEntry={props.requestDiscardEntry}
+-                  diffCommentCountByPath={props.diffCommentCountByPath}
+-                />
+-              </div>
++              <OrcaPatchedSectionBody
++                fallbackScrollElement={props.fileListScrollElement}
++                className={embedded ? 'py-px' : ''}
++              >
++                {(scrollElement) => (
++                  <SourceControlSectionFileList
++                    treeRows={props.visibleTreeRowsBySection[id] ?? []}
++                    listRows={props.visibleListRowsBySection[id] ?? []}
++                    sourceControlViewMode={props.sourceControlViewMode}
++                    fileListScrollElement={scrollElement}
++                    normalizedFilter={props.normalizedFilter}
++                    isExecutingBulk={props.isExecutingBulk}
++                    collapsedTreeDirs={props.collapsedTreeDirs}
++                    toggleTreeDir={props.toggleTreeDir}
++                    requestDiscardPaths={props.requestDiscardPaths}
++                    handleStageAllPaths={props.handleStageAllPaths}
++                    handleUnstagePaths={props.handleUnstagePaths}
++                    expandedSubmoduleKeys={props.expandedSubmoduleKeys}
++                    toggleSubmodule={props.toggleSubmodule}
++                    currentWorktreeId={props.currentWorktreeId}
++                    worktreePath={props.worktreePath}
++                    selectedKeySet={props.selectedKeySet}
++                    activeOpenRowKeys={props.activeOpenRowKeys}
++                    handleSelect={props.handleSelect}
++                    handleContextMenu={props.handleContextMenu}
++                    revealInExplorer={props.revealInExplorer}
++                    activeConnectionId={props.activeConnectionId}
++                    handleOpenDiff={props.handleOpenDiff}
++                    handleStage={props.handleStage}
++                    handleResolveConflict={props.handleResolveConflict}
++                    handleUnstage={props.handleUnstage}
++                    requestDiscardEntry={props.requestDiscardEntry}
++                    diffCommentCountByPath={props.diffCommentCountByPath}
++                  />
++                )}
++              </OrcaPatchedSectionBody>
+             )}
+-          </div>
++          </OrcaPatchedSection>
+         )
+       })}
+     </>
+diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
+new file mode 100644
+index 000000000..7a4acd7d6
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
+@@ -0,0 +1,16 @@
++// Orca Patched: the context the sections region shares with its sections; see section-layout.tsx.
++import type React from 'react'
++import { createContext } from 'react'
++import { useAppStore } from '@/store'
++
++export type SectionLayoutContextValue = {
++  fixed: boolean
++  startResize: (sectionKey: string, event: React.PointerEvent<HTMLElement>) => void
++  resizeBy: (sectionKey: string, deltaPx: number) => void
++}
++
++export const SectionLayoutContext = createContext<SectionLayoutContextValue | null>(null)
++
++export function useOrcaPatchedFixedSections(): boolean {
++  return useAppStore((s) => s.settings?.orcaPatchedSourceControlFixedSections === true)
++}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
+new file mode 100644
+index 000000000..878073965
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
+@@ -0,0 +1,35 @@
++import { describe, expect, it } from 'vitest'
++import { fitBodyHeights, fixedBodyHeights } from './section-layout-measure'
++
++describe('fitBodyHeights', () => {
++  it('gives every section its content when all of them fit', () => {
++    expect(fitBodyHeights([48, 120], 400)).toEqual([48, 120])
++  })
++
++  it('keeps small sections whole and splits the rest equally among the large ones', () => {
++    // 48 fits a third of 600; the other two split the remaining 552 equally.
++    expect(fitBodyHeights([48, 2400, 7200], 600)).toEqual([48, 276, 276])
++  })
++
++  it('does not let one huge section squeeze the other large ones', () => {
++    expect(fitBodyHeights([12000, 960, 1440], 552)).toEqual([184, 184, 184])
++  })
++
++  it('never shrinks an overflowing section below a few rows', () => {
++    expect(fitBodyHeights([7200, 7200], 40)).toEqual([72, 72])
++  })
++})
++
++describe('fixedBodyHeights', () => {
++  it('splits the space equally by default, whatever the content', () => {
++    expect(fixedBodyHeights([1, 1], 400)).toEqual([200, 200])
++  })
++
++  it('follows the weights from a dragged border', () => {
++    expect(fixedBodyHeights([300, 100], 400)).toEqual([300, 100])
++  })
++
++  it('keeps each open section at least two rows tall', () => {
++    expect(fixedBodyHeights([1000, 1], 400)).toEqual([399, 48])
++  })
++})
+diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
+new file mode 100644
+index 000000000..33e0dec1c
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
+@@ -0,0 +1,118 @@
++// Orca Patched: measuring and sizing the Source Control sections; see section-layout.tsx.
++export const ROW_HEIGHT = 24
++// In fit mode a section never shrinks below this many rows (or its content, if smaller).
++const FIT_MIN_ROWS = 3
++// In fixed mode an open section keeps at least this many rows.
++export const FIXED_MIN_ROWS = 2
++export const KEYBOARD_STEP = ROW_HEIGHT
++const WEIGHTS_STORAGE_KEY = 'orcaPatched.sourceControlSectionWeights'
++
++export function readWeights(): Record<string, number> {
++  try {
++    const parsed: unknown = JSON.parse(localStorage.getItem(WEIGHTS_STORAGE_KEY) ?? '{}')
++    if (parsed && typeof parsed === 'object') {
++      return Object.fromEntries(
++        Object.entries(parsed).filter(
++          (entry): entry is [string, number] =>
++            typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0
++        )
++      )
++    }
++  } catch {
++    // A broken value falls back to equal shares.
++  }
++  return {}
++}
++
++export function writeWeights(weights: Record<string, number>): void {
++  try {
++    localStorage.setItem(WEIGHTS_STORAGE_KEY, JSON.stringify(weights))
++  } catch {
++    // Storage can be full or disabled; the split still applies for this session.
++  }
++}
++
++export type MeasuredSection = {
++  element: HTMLElement
++  key: string
++  collapsed: boolean
++  /** Header and any other rows outside the scrolling body. */
++  chrome: number
++  /** The body's full content height. */
++  content: number
++}
++
++export function measureSections(region: HTMLElement): {
++  sections: MeasuredSection[]
++  budget: number
++} {
++  const sections: MeasuredSection[] = []
++  let others = 0
++  for (const child of Array.from(region.children)) {
++    if (!(child instanceof HTMLElement)) {
++      continue
++    }
++    const key = child.dataset.patchedSection
++    if (key === undefined) {
++      others += child.offsetHeight
++      continue
++    }
++    let chrome = 0
++    let content = 0
++    for (const part of Array.from(child.children)) {
++      if (!(part instanceof HTMLElement) || part.dataset.patchedSectionHandle !== undefined) {
++        continue
++      }
++      if (part.dataset.patchedSectionBody !== undefined) {
++        const inner = part.firstElementChild
++        content = inner instanceof HTMLElement ? inner.offsetHeight : 0
++      } else {
++        chrome += part.offsetHeight
++      }
++    }
++    sections.push({
++      element: child,
++      key,
++      collapsed: child.dataset.collapsed === 'true',
++      chrome,
++      content
++    })
++  }
++  return { sections, budget: region.clientHeight - others }
++}
++
++/** Body heights for fit mode: small sections keep their content, large ones share the rest. */
++export function fitBodyHeights(contents: readonly number[], budget: number): number[] {
++  const heights = contents.map(() => 0)
++  let remaining = Math.max(0, budget)
++  let open = contents.map((_, index) => index)
++  // Settle every section that fits in an equal share of what is left, until none does.
++  for (;;) {
++    const share = open.length > 0 ? remaining / open.length : 0
++    const settled = open.filter((index) => contents[index] <= share)
++    if (settled.length === 0) {
++      break
++    }
++    for (const index of settled) {
++      heights[index] = contents[index]
++      remaining -= contents[index]
++    }
++    open = open.filter((index) => contents[index] > share)
++  }
++  // The rest is split equally: a section with many more files must not squeeze the others.
++  const share = open.length > 0 ? remaining / open.length : 0
++  for (const index of open) {
++    heights[index] = Math.max(Math.min(contents[index], FIT_MIN_ROWS * ROW_HEIGHT), share)
++  }
++  return heights.map((height) => Math.floor(height))
++}
++
++/** Body heights for fixed mode: the space split by weight, each at least a couple of rows. */
++export function fixedBodyHeights(weights: readonly number[], budget: number): number[] {
++  const total = weights.reduce((sum, weight) => sum + weight, 0)
++  return weights.map((weight) =>
++    Math.floor(
++      Math.max(FIXED_MIN_ROWS * ROW_HEIGHT, total > 0 ? (Math.max(0, budget) * weight) / total : 0)
++    )
++  )
++}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-menu-item.tsx b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-menu-item.tsx
+new file mode 100644
+index 000000000..66c7d3c96
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-menu-item.tsx
+@@ -0,0 +1,30 @@
++// Orca Patched: the Source Control overflow menu's switch for the section layout. It flips the
++// same setting as Settings → General → Orca Patched → Fixed Source Control section heights.
++import React from 'react'
++import { DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu'
++import { useAppStore } from '@/store'
++import { useOrcaPatchedFixedSections } from './section-layout'
++
++export function OrcaPatchedSectionLayoutMenuItem(): React.JSX.Element {
++  const fixed = useOrcaPatchedFixedSections()
++  const updateSettings = useAppStore((s) => s.updateSettings)
++  return (
++    <DropdownMenuCheckboxItem
++      checked={fixed}
++      onCheckedChange={(checked) =>
++        void updateSettings({ orcaPatchedSourceControlFixedSections: checked === true })
++      }
++      // Keep the menu open so the switch can be flipped back and forth while watching the panel.
++      onSelect={(event) => event.preventDefault()}
++      data-testid="orca-patched-fixed-sections-menu-item"
++    >
++      Fixed section heights
++      <span
++        className="ml-auto rounded border border-border bg-muted px-1 py-px text-[8px] font-bold tracking-wider text-muted-foreground"
++        title="Added by Orca Patched"
++      >
++        PATCHED
++      </span>
++    </DropdownMenuCheckboxItem>
++  )
++}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx
+new file mode 100644
+index 000000000..f312e4709
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx
+@@ -0,0 +1,85 @@
++// Orca Patched: a section's box and scrolling body inside the sections region; see section-layout.tsx.
++import React, { useContext, useState } from 'react'
++import { cn } from '@/lib/class-names'
++import { KEYBOARD_STEP } from './section-layout-measure'
++import { SectionLayoutContext } from './section-layout-context'
++
++/** A section's outer box. Outside the region it is the plain wrapper upstream renders. */
++export function OrcaPatchedSection({
++  sectionKey,
++  collapsed,
++  className,
++  children
++}: {
++  sectionKey: string
++  collapsed: boolean
++  className?: string
++  children: React.ReactNode
++}): React.JSX.Element {
++  const layout = useContext(SectionLayoutContext)
++  if (!layout) {
++    return <div className={className}>{children}</div>
++  }
++  return (
++    <div
++      data-patched-section={sectionKey}
++      data-collapsed={String(collapsed)}
++      data-testid="orca-patched-section"
++      className={cn('relative flex shrink-0 flex-col overflow-hidden', className)}
++    >
++      {layout.fixed && !collapsed ? (
++        <div
++          data-patched-section-handle=""
++          role="separator"
++          aria-label="Resize section"
++          aria-orientation="horizontal"
++          tabIndex={0}
++          data-testid="orca-patched-section-resize"
++          // Shown only where layout() marks a border between two open sections.
++          className="absolute inset-x-0 top-0 z-10 hidden h-1.5 cursor-row-resize outline-none hover:bg-ring/30 focus-visible:bg-ring/30 [[data-resizable=true]>&]:block"
++          onPointerDown={(event) => layout.startResize(sectionKey, event)}
++          onKeyDown={(event) => {
++            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
++              event.preventDefault()
++              layout.resizeBy(sectionKey, event.key === 'ArrowUp' ? -KEYBOARD_STEP : KEYBOARD_STEP)
++            }
++          }}
++        />
++      ) : null}
++      {children}
++    </div>
++  )
++}
++
++/**
++ * A section's file rows. In the region they scroll in their own box, and the virtualized list
++ * windows against that box; elsewhere they keep the panel's scroller.
++ */
++export function OrcaPatchedSectionBody({
++  fallbackScrollElement,
++  className,
++  children
++}: {
++  fallbackScrollElement: HTMLDivElement | null
++  className?: string
++  children: (scrollElement: HTMLDivElement | null) => React.ReactNode
++}): React.JSX.Element {
++  const layout = useContext(SectionLayoutContext)
++  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null)
++  if (!layout) {
++    return className === undefined ? (
++      <>{children(fallbackScrollElement)}</>
++    ) : (
++      <div className={className}>{children(fallbackScrollElement)}</div>
++    )
++  }
++  return (
++    <div
++      ref={setScrollElement}
++      data-patched-section-body=""
++      className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-sleek"
++    >
++      <div className={className}>{children(scrollElement)}</div>
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx
+new file mode 100644
+index 000000000..d4e435893
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx
+@@ -0,0 +1,210 @@
++// Orca Patched: the Source Control sections (Conflicts, Staged, Changes, Committed, a commit's
++// Files) share the space between the file-list header and the Commits section, and each section
++// scrolls on its own. Two layouts, switched by `orcaPatchedSourceControlFixedSections`:
++// - fit (default): a section takes what it needs; when they overflow, sections smaller than a fair
++//   share keep their size and the larger ones split the rest equally.
++// - fixed: open sections split the space by weight (equal at first) and keep it even when nearly
++//   empty; the border above a section drags to move space between it and the open one above.
++// Folder cards and task-folder panels keep upstream's single scrolling list.
++import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
++import { SectionLayoutContext, useOrcaPatchedFixedSections } from './section-layout-context'
++import {
++  FIXED_MIN_ROWS,
++  ROW_HEIGHT,
++  fitBodyHeights,
++  fixedBodyHeights,
++  measureSections,
++  readWeights,
++  writeWeights
++} from './section-layout-measure'
++
++export function OrcaPatchedSectionsRegion({
++  enabled,
++  children
++}: {
++  enabled: boolean
++  children: React.ReactNode
++}): React.JSX.Element {
++  const fixed = useOrcaPatchedFixedSections()
++  const regionRef = useRef<HTMLDivElement | null>(null)
++  const weightsRef = useRef<Record<string, number> | null>(null)
++  weightsRef.current ??= readWeights()
++
++  const layout = useCallback(() => {
++    const region = regionRef.current
++    if (!region) {
++      return
++    }
++    const { sections, budget } = measureSections(region)
++    const open = sections.filter((section) => !section.collapsed)
++    const bodyBudget = budget - sections.reduce((sum, section) => sum + section.chrome, 0)
++    const bodies = fixed
++      ? fixedBodyHeights(
++          open.map((section) => weightsRef.current?.[section.key] ?? 1),
++          bodyBudget
++        )
++      : fitBodyHeights(
++          open.map((section) => section.content),
++          bodyBudget
++        )
++    let previousOpen = false
++    for (const section of sections) {
++      const openIndex = open.indexOf(section)
++      const body = openIndex === -1 ? 0 : bodies[openIndex]
++      section.element.style.height = `${section.chrome + body}px`
++      // Only a border between two open sections can move space in fixed mode.
++      section.element.dataset.resizable = String(fixed && openIndex !== -1 && previousOpen)
++      previousOpen ||= openIndex !== -1
++    }
++  }, [fixed])
++
++  useLayoutEffect(() => {
++    const region = regionRef.current
++    if (!enabled || !region) {
++      return
++    }
++    // Section heights are set here, so only the region, the rows around the sections and each
++    // section's header and content are watched: setting a height never re-triggers a layout.
++    const resizeObserver = new ResizeObserver(() => layout())
++    const mutationObserver = new MutationObserver(() => {
++      observe()
++      layout()
++    })
++    const observe = (): void => {
++      resizeObserver.disconnect()
++      mutationObserver.disconnect()
++      resizeObserver.observe(region)
++      mutationObserver.observe(region, { childList: true })
++      for (const child of Array.from(region.children)) {
++        if (!(child instanceof HTMLElement) || child.dataset.patchedSection === undefined) {
++          resizeObserver.observe(child)
++          continue
++        }
++        mutationObserver.observe(child, {
++          childList: true,
++          attributes: true,
++          attributeFilter: ['data-collapsed']
++        })
++        for (const part of Array.from(child.children)) {
++          if (!(part instanceof HTMLElement) || part.dataset.patchedSectionHandle !== undefined) {
++            continue
++          }
++          const target =
++            part.dataset.patchedSectionBody !== undefined ? part.firstElementChild : part
++          if (target) {
++            resizeObserver.observe(target)
++          }
++        }
++      }
++    }
++    observe()
++    layout()
++    return () => {
++      resizeObserver.disconnect()
++      mutationObserver.disconnect()
++    }
++  }, [enabled, layout])
++
++  const moveBorder = useCallback(
++    (sectionKey: string, startHeights: Map<string, number>, deltaPx: number) => {
++      const region = regionRef.current
++      const weights = weightsRef.current
++      if (!region || !weights) {
++        return false
++      }
++      const { sections } = measureSections(region)
++      const open = sections.filter((section) => !section.collapsed)
++      const index = open.findIndex((section) => section.key === sectionKey)
++      if (index <= 0) {
++        return false
++      }
++      const above = open[index - 1]
++      const below = open[index]
++      const minBody = FIXED_MIN_ROWS * ROW_HEIGHT
++      const aboveStart = startHeights.get(above.key) ?? above.element.offsetHeight - above.chrome
++      const belowStart = startHeights.get(below.key) ?? below.element.offsetHeight - below.chrome
++      const pair = aboveStart + belowStart
++      const nextAbove = Math.min(Math.max(aboveStart + deltaPx, minBody), pair - minBody)
++      // Weights become the bodies' pixel heights, so only the two sections at the border move.
++      for (const section of open) {
++        weights[section.key] =
++          startHeights.get(section.key) ?? section.element.offsetHeight - section.chrome
++      }
++      weights[above.key] = nextAbove
++      weights[below.key] = pair - nextAbove
++      layout()
++      return true
++    },
++    [layout]
++  )
++
++  const bodyHeights = useCallback((): Map<string, number> => {
++    const heights = new Map<string, number>()
++    const region = regionRef.current
++    if (region) {
++      for (const section of measureSections(region).sections) {
++        if (!section.collapsed) {
++          heights.set(section.key, section.element.offsetHeight - section.chrome)
++        }
++      }
++    }
++    return heights
++  }, [])
++
++  const startResize = useCallback(
++    (sectionKey: string, event: React.PointerEvent<HTMLElement>) => {
++      event.preventDefault()
++      const startY = event.clientY
++      const startHeights = bodyHeights()
++      const handle = event.currentTarget
++      handle.setPointerCapture(event.pointerId)
++      const onMove = (moveEvent: PointerEvent): void => {
++        moveBorder(sectionKey, startHeights, moveEvent.clientY - startY)
++      }
++      const onEnd = (): void => {
++        handle.removeEventListener('pointermove', onMove)
++        handle.removeEventListener('pointerup', onEnd)
++        handle.removeEventListener('pointercancel', onEnd)
++        if (weightsRef.current) {
++          writeWeights(weightsRef.current)
++        }
++      }
++      handle.addEventListener('pointermove', onMove)
++      handle.addEventListener('pointerup', onEnd)
++      handle.addEventListener('pointercancel', onEnd)
++    },
++    [bodyHeights, moveBorder]
++  )
++
++  const resizeBy = useCallback(
++    (sectionKey: string, deltaPx: number) => {
++      if (moveBorder(sectionKey, bodyHeights(), deltaPx) && weightsRef.current) {
++        writeWeights(weightsRef.current)
++      }
++    },
++    [bodyHeights, moveBorder]
++  )
++
++  const contextValue = useMemo(
++    () => ({ fixed, startResize, resizeBy }),
++    [fixed, startResize, resizeBy]
++  )
++  if (!enabled) {
++    return <>{children}</>
++  }
++  return (
++    <SectionLayoutContext.Provider value={contextValue}>
++      <div
++        ref={regionRef}
++        data-orca-patched-sections={fixed ? 'fixed' : 'fit'}
++        data-testid="orca-patched-sections"
++        className="flex min-h-[120px] flex-1 basis-0 flex-col overflow-hidden"
++      >
++        {children}
++      </div>
++    </SectionLayoutContext.Provider>
++  )
++}
++
++export { OrcaPatchedSection, OrcaPatchedSectionBody } from './section-layout-parts'
++export { useOrcaPatchedFixedSections } from './section-layout-context'
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
+index 1b886f054..6652c1dc3 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
+@@ -15,6 +15,7 @@ import { useTranslate } from '@/i18n/use-translate'
+ import { useAppStore } from '@/store'
+ import { unnestWorktrees } from '../../../sidebar/workspace-actions/parenting/worktree-unnest'
+ import { useSourceControlScopeOwner } from './worktree-scope'
++import { OrcaPatchedSectionLayoutMenuItem } from '../orca-patched/section-layout-menu-item'
+ 
+ export type SourceControlPanelActions = {
+   sourceControlViewMode: SourceControlViewMode
+@@ -95,6 +96,12 @@ export function SourceControlHeaderOverflowMenu({
+                 'Refresh branch compare'
+               )}
+             </DropdownMenuItem>
++            {ownerWorktree ? null : (
++              <>
++                <DropdownMenuSeparator />
++                <OrcaPatchedSectionLayoutMenuItem />
++              </>
++            )}
+             {panelActions.diffCommentCount > 0 ? (
+               <>
+                 <DropdownMenuSeparator />
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
+index e492fb95a..5385476d5 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
+@@ -14,14 +14,21 @@ import { useTranslate } from '@/i18n/use-translate'
+ import { CommitScopeFilesStatus } from './commit-scope-files-status'
+ import { useSourceControlScope } from './worktree-scope'
+ import { cn } from '@/lib/class-names'
++import { OrcaPatchedSectionsRegion } from '../orca-patched/section-layout'
+ 
+ const NO_COMMENT_COUNTS = new Map<string, number>()
+ 
+ export function SourceControlPanelContent({
+   fileListHeader = null,
+   fileListFooter = null,
++  patchedSectionsRegion = false,
+   ...props
+-}: SourceControlPanelReadyProps & { fileListHeader?: ReactNode; fileListFooter?: ReactNode }) {
++}: SourceControlPanelReadyProps & {
++  fileListHeader?: ReactNode
++  fileListFooter?: ReactNode
++  /** Orca Patched: the sections share the panel's height and scroll on their own. */
++  patchedSectionsRegion?: boolean
++}) {
+   const { activeWorktree, currentWorktreeId, model, worktreePath } = props
+   const embedded = useSourceControlScope() !== null
+   const t = useTranslate()
+@@ -185,164 +192,167 @@ export function SourceControlPanelContent({
+         />
+       ) : null}
+ 
+-      {hasFilteredUncommittedEntries && (
+-        <SourceControlUncommittedSections
+-          displaySections={displaySections}
+-          unfilteredDisplaySectionsById={unfilteredDisplaySectionsById}
+-          normalizedFilter={normalizedFilter}
+-          collapsedSections={collapsedSections}
+-          toggleSection={toggleSection}
+-          onViewSection={(sectionViewAction) => {
+-            if (sectionViewAction.kind === 'conflict-review') {
+-              openConflictReview(
+-                currentWorktreeId,
+-                worktreePath,
+-                sectionViewAction.entries,
+-                'live-summary'
+-              )
+-            } else {
+-              openAllDiffs(
+-                currentWorktreeId,
+-                worktreePath,
+-                undefined,
+-                sectionViewAction.area,
+-                sectionViewAction.entries
+-              )
+-            }
+-          }}
+-          isExecutingBulk={isExecutingBulk}
+-          requestDiscardAllInArea={requestDiscardAllInArea}
+-          handleStageAllPaths={handleStageAllPaths}
+-          handleStageSectionPaths={handleStageSectionPaths}
+-          handleUnstagePaths={handleUnstagePaths}
+-          sourceControlViewMode={sourceControlViewMode}
+-          visibleTreeRowsBySection={visibleTreeRowsBySection}
+-          visibleListRowsBySection={visibleListRowsBySection}
+-          fileListScrollElement={fileListScrollElement}
+-          collapsedTreeDirs={collapsedTreeDirs}
+-          toggleTreeDir={toggleTreeDir}
+-          requestDiscardPaths={requestDiscardPaths}
+-          expandedSubmoduleKeys={expandedSubmoduleKeys}
+-          toggleSubmodule={toggleSubmodule}
+-          currentWorktreeId={currentWorktreeId}
+-          worktreePath={worktreePath}
+-          selectedKeySet={selectedKeySet}
+-          activeOpenRowKeys={activeOpenRowKeys}
+-          handleSelect={handleSelect}
+-          handleContextMenu={handleContextMenu}
+-          revealInExplorer={revealInExplorer}
+-          activeConnectionId={activeConnectionId}
+-          handleOpenDiff={handleOpenDiff}
+-          handleStage={handleStage}
+-          handleResolveConflict={handleResolveConflict}
+-          handleUnstage={handleUnstage}
+-          requestDiscardEntry={requestDiscardEntry}
+-          diffCommentCountByPath={diffCommentCountByPath}
+-        />
+-      )}
++      <OrcaPatchedSectionsRegion enabled={patchedSectionsRegion && !embedded}>
++        {hasFilteredUncommittedEntries && (
++          <SourceControlUncommittedSections
++            displaySections={displaySections}
++            unfilteredDisplaySectionsById={unfilteredDisplaySectionsById}
++            normalizedFilter={normalizedFilter}
++            collapsedSections={collapsedSections}
++            toggleSection={toggleSection}
++            onViewSection={(sectionViewAction) => {
++              if (sectionViewAction.kind === 'conflict-review') {
++                openConflictReview(
++                  currentWorktreeId,
++                  worktreePath,
++                  sectionViewAction.entries,
++                  'live-summary'
++                )
++              } else {
++                openAllDiffs(
++                  currentWorktreeId,
++                  worktreePath,
++                  undefined,
++                  sectionViewAction.area,
++                  sectionViewAction.entries
++                )
++              }
++            }}
++            isExecutingBulk={isExecutingBulk}
++            requestDiscardAllInArea={requestDiscardAllInArea}
++            handleStageAllPaths={handleStageAllPaths}
++            handleStageSectionPaths={handleStageSectionPaths}
++            handleUnstagePaths={handleUnstagePaths}
++            sourceControlViewMode={sourceControlViewMode}
++            visibleTreeRowsBySection={visibleTreeRowsBySection}
++            visibleListRowsBySection={visibleListRowsBySection}
++            fileListScrollElement={fileListScrollElement}
++            collapsedTreeDirs={collapsedTreeDirs}
++            toggleTreeDir={toggleTreeDir}
++            requestDiscardPaths={requestDiscardPaths}
++            expandedSubmoduleKeys={expandedSubmoduleKeys}
++            toggleSubmodule={toggleSubmodule}
++            currentWorktreeId={currentWorktreeId}
++            worktreePath={worktreePath}
++            selectedKeySet={selectedKeySet}
++            activeOpenRowKeys={activeOpenRowKeys}
++            handleSelect={handleSelect}
++            handleContextMenu={handleContextMenu}
++            revealInExplorer={revealInExplorer}
++            activeConnectionId={activeConnectionId}
++            handleOpenDiff={handleOpenDiff}
++            handleStage={handleStage}
++            handleResolveConflict={handleResolveConflict}
++            handleUnstage={handleUnstage}
++            requestDiscardEntry={requestDiscardEntry}
++            diffCommentCountByPath={diffCommentCountByPath}
++          />
++        )}
+ 
+-      {scopeKind === 'uncommitted' &&
+-      !hasUncommittedEntries &&
+-      !normalizedFilter &&
+-      statusReadError === undefined ? (
+-        <div className="px-4 py-3 text-xs text-muted-foreground">
+-          {t(
+-            'auto.components.right.sidebar.SourceControl.scopeNoUncommitted',
+-            'No uncommitted changes.'
+-          )}
+-        </div>
+-      ) : null}
++        {scopeKind === 'uncommitted' &&
++        !hasUncommittedEntries &&
++        !normalizedFilter &&
++        statusReadError === undefined ? (
++          <div className="px-4 py-3 text-xs text-muted-foreground">
++            {t(
++              'auto.components.right.sidebar.SourceControl.scopeNoUncommitted',
++              'No uncommitted changes.'
++            )}
++          </div>
++        ) : null}
+ 
+-      {scopeKind === 'all' &&
+-      shouldShowSourceControlCompareUnavailableCard(
+-        branchSummary,
+-        hasUncommittedEntries,
+-        branchEntries.length > 0,
+-        Boolean(normalizedFilter)
+-      ) &&
+-      branchSummary ? (
+-        <CompareUnavailable
+-          summary={branchSummary}
+-          onChangeBaseRef={() => setBaseRefDialogOpen(true)}
+-          onRetry={() => void refreshBranchCompare()}
+-        />
+-      ) : null}
++        {scopeKind === 'all' &&
++        shouldShowSourceControlCompareUnavailableCard(
++          branchSummary,
++          hasUncommittedEntries,
++          branchEntries.length > 0,
++          Boolean(normalizedFilter)
++        ) &&
++        branchSummary ? (
++          <CompareUnavailable
++            summary={branchSummary}
++            onChangeBaseRef={() => setBaseRefDialogOpen(true)}
++            onRetry={() => void refreshBranchCompare()}
++          />
++        ) : null}
+ 
+-      {scopeKind === 'all' && branchSummary?.status === 'ready' && hasFilteredBranchEntries && (
+-        <SourceControlBranchSection
+-          label={t('auto.components.right.sidebar.SourceControl.d7ae61269b', 'Committed')}
+-          countTitle={branchSectionCountTitle(
+-            t,
+-            branchSummary,
+-            filteredBranchEntries.length,
+-            branchEntries.length
+-          )}
+-          sectionKey="branch"
+-          onViewAll={() => openBranchAllDiffs(currentWorktreeId, worktreePath, branchSummary)}
+-          activeOpenRowKeys={activeOpenRowKeys}
+-          filteredBranchEntries={filteredBranchEntries}
+-          collapsedSections={collapsedSections}
+-          toggleSection={toggleSection}
+-          sourceControlViewMode={sourceControlViewMode}
+-          visibleBranchTreeRows={visibleBranchTreeRows}
+-          fileListScrollElement={fileListScrollElement}
+-          collapsedTreeDirs={collapsedTreeDirs}
+-          toggleTreeDir={toggleTreeDir}
+-          currentWorktreeId={currentWorktreeId}
+-          worktreePath={worktreePath}
+-          revealInExplorer={revealInExplorer}
+-          activeConnectionId={activeConnectionId}
+-          openEntry={openCommittedDiff}
+-          diffCommentCountByPath={diffCommentCountByPath}
+-        />
+-      )}
++        {scopeKind === 'all' && branchSummary?.status === 'ready' && hasFilteredBranchEntries && (
++          <SourceControlBranchSection
++            label={t('auto.components.right.sidebar.SourceControl.d7ae61269b', 'Committed')}
++            countTitle={branchSectionCountTitle(
++              t,
++              branchSummary,
++              filteredBranchEntries.length,
++              branchEntries.length
++            )}
++            sectionKey="branch"
++            onViewAll={() => openBranchAllDiffs(currentWorktreeId, worktreePath, branchSummary)}
++            activeOpenRowKeys={activeOpenRowKeys}
++            filteredBranchEntries={filteredBranchEntries}
++            collapsedSections={collapsedSections}
++            toggleSection={toggleSection}
++            sourceControlViewMode={sourceControlViewMode}
++            visibleBranchTreeRows={visibleBranchTreeRows}
++            fileListScrollElement={fileListScrollElement}
++            collapsedTreeDirs={collapsedTreeDirs}
++            toggleTreeDir={toggleTreeDir}
++            currentWorktreeId={currentWorktreeId}
++            worktreePath={worktreePath}
++            revealInExplorer={revealInExplorer}
++            activeConnectionId={activeConnectionId}
++            openEntry={openCommittedDiff}
++            diffCommentCountByPath={diffCommentCountByPath}
++          />
++        )}
+ 
+-      {changeScope.kind === 'commit' ? (
+-        <SourceControlBranchSection
+-          label={t('auto.components.right.sidebar.SourceControl.scopeCommitFiles', 'Files')}
+-          sectionKey="commit"
+-          headerButtonRef={commitFilesHeaderRef}
+-          // The whole-commit diff, as View all opens it for the other sections.
+-          onViewAll={
+-            currentCommitFiles?.status === 'ready' && currentCommitFiles.entries.length > 0
+-              ? () => void openHistoryCommitDiff(changeScope.commit)
+-              : undefined
+-          }
+-          activeOpenRowKeys={activeOpenRowKeys}
+-          filteredBranchEntries={filteredBranchEntries}
+-          collapsedSections={collapsedSections}
+-          toggleSection={toggleSection}
+-          sourceControlViewMode={sourceControlViewMode}
+-          visibleBranchTreeRows={visibleBranchTreeRows}
+-          fileListScrollElement={fileListScrollElement}
+-          collapsedTreeDirs={collapsedTreeDirs}
+-          toggleTreeDir={toggleTreeDir}
+-          currentWorktreeId={currentWorktreeId}
+-          worktreePath={worktreePath}
+-          revealInExplorer={revealInExplorer}
+-          activeConnectionId={activeConnectionId}
+-          openEntry={(entry, event) => openCommitFile(changeScope.commit, entry, event)}
+-          // Review notes belong to working-tree diffs, not to a past commit's rows.
+-          diffCommentCountByPath={NO_COMMENT_COUNTS}
+-        >
+-          {commitFilesPending || (!hasFilteredBranchEntries && !normalizedFilter) ? (
+-            <CommitScopeFilesStatus
+-              files={currentCommitFiles}
+-              onRetry={(button) =>
+-                retryCommitScopeFiles(() => {
+-                  if (button.ownerDocument.activeElement === button) {
+-                    commitFilesHeaderRef.current?.focus({ preventScroll: true })
+-                  }
+-                })
+-              }
+-            />
+-          ) : null}
+-        </SourceControlBranchSection>
+-      ) : null}
++        {changeScope.kind === 'commit' ? (
++          <SourceControlBranchSection
++            label={t('auto.components.right.sidebar.SourceControl.scopeCommitFiles', 'Files')}
++            sectionKey="commit"
++            headerButtonRef={commitFilesHeaderRef}
++            // The whole-commit diff, as View all opens it for the other sections.
++            onViewAll={
++              currentCommitFiles?.status === 'ready' && currentCommitFiles.entries.length > 0
++                ? () => void openHistoryCommitDiff(changeScope.commit)
++                : undefined
++            }
++            activeOpenRowKeys={activeOpenRowKeys}
++            filteredBranchEntries={filteredBranchEntries}
++            collapsedSections={collapsedSections}
++            toggleSection={toggleSection}
++            sourceControlViewMode={sourceControlViewMode}
++            visibleBranchTreeRows={visibleBranchTreeRows}
++            fileListScrollElement={fileListScrollElement}
++            collapsedTreeDirs={collapsedTreeDirs}
++            toggleTreeDir={toggleTreeDir}
++            currentWorktreeId={currentWorktreeId}
++            worktreePath={worktreePath}
++            revealInExplorer={revealInExplorer}
++            activeConnectionId={activeConnectionId}
++            openEntry={(entry, event) => openCommitFile(changeScope.commit, entry, event)}
++            // Review notes belong to working-tree diffs, not to a past commit's rows.
++            diffCommentCountByPath={NO_COMMENT_COUNTS}
++          >
++            {commitFilesPending || (!hasFilteredBranchEntries && !normalizedFilter) ? (
++              <CommitScopeFilesStatus
++                files={currentCommitFiles}
++                onRetry={(button) =>
++                  retryCommitScopeFiles(() => {
++                    if (button.ownerDocument.activeElement === button) {
++                      commitFilesHeaderRef.current?.focus({ preventScroll: true })
++                    }
++                  })
++                }
++              />
++            ) : null}
++          </SourceControlBranchSection>
++        ) : null}
++      </OrcaPatchedSectionsRegion>
+ 
+       {fileListFooter}
+ 
+-      {stickyFilterActive ? (
++      {/* Orca Patched: the outer list does not scroll past the sections region, so no spacer. */}
++      {stickyFilterActive && !(patchedSectionsRegion && !embedded) ? (
+         // Height is fitted by useStickyFilterScroll so the stuck header never moves while filtering.
+         <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
+       ) : null}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
+index 0efd65abb..a467b4b4c 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
+@@ -239,6 +239,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
+               {...props}
+               fileListHeader={fileListHeader}
+               fileListFooter={fileListFooter}
++              patchedSectionsRegion
+             />
+           )}
+         </div>
+diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
+index ecb66fc1a..35e8c05cb 100644
+--- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
++++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
+@@ -27,8 +27,27 @@ const HIDE_FLOATING_BUTTON: SettingsSearchEntry = {
+   keywords: ['patched', 'orca patched', 'floating', 'workspace', 'button', 'fab', 'hide', 'remove']
+ }
+ 
++const FIXED_SECTIONS: SettingsSearchEntry = {
++  title: 'Fixed Source Control section heights',
++  description:
++    'Changes, Staged and Committed each keep a share of the Source Control panel, even when they hold few files. Drag the border between two open sections to resize them. When off, each section takes only the space its files need. Either way, each section scrolls on its own.',
++  keywords: [
++    'patched',
++    'orca patched',
++    'source control',
++    'changes',
++    'committed',
++    'staged',
++    'section',
++    'height',
++    'fixed',
++    'scroll',
++    'layout'
++  ]
++}
++
+ export function getOrcaPatchedSettingsSearchEntries(): SettingsSearchEntry[] {
+-  return [HIDE_FLOATING_BUTTON]
++  return [HIDE_FLOATING_BUTTON, FIXED_SECTIONS]
+ }
+ 
+ export function OrcaPatchedSettingsSection({
+@@ -44,6 +63,7 @@ export function OrcaPatchedSettingsSection({
+     return null
+   }
+   const hidden = settings.orcaPatchedHideFloatingWorkspaceButton === true
++  const fixedSections = settings.orcaPatchedSourceControlFixedSections === true
+   return (
+     <SettingsGroup title="Orca Patched">
+       <SearchableSetting {...HIDE_FLOATING_BUTTON}>
+@@ -60,6 +80,20 @@ export function OrcaPatchedSettingsSection({
+           onChange={() => updateSettings({ orcaPatchedHideFloatingWorkspaceButton: !hidden })}
+         />
+       </SearchableSetting>
++      <SearchableSetting {...FIXED_SECTIONS}>
++        <SettingsSwitchRow
++          label={
++            <>
++              {FIXED_SECTIONS.title}
++              <PatchedSettingBadge />
++            </>
++          }
++          ariaLabel={FIXED_SECTIONS.title}
++          description={FIXED_SECTIONS.description}
++          checked={fixedSections}
++          onChange={() => updateSettings({ orcaPatchedSourceControlFixedSections: !fixedSections })}
++        />
++      </SearchableSetting>
+     </SettingsGroup>
+   )
+ }
+diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
+index 1d1676c17..9c5871ccc 100644
+--- a/src/shared/settings/orca-patched-settings-types.ts
++++ b/src/shared/settings/orca-patched-settings-types.ts
+@@ -5,4 +5,9 @@
+ export type OrcaPatchedSettings = {
+   /** Hide the floating workspace button; the shortcut and the status bar launcher still work. */
+   orcaPatchedHideFloatingWorkspaceButton?: boolean
++  /**
++   * Source Control sections keep a fixed share of the panel (true) instead of taking only the
++   * space their files need (false, the default). Either way each section scrolls on its own.
++   */
++  orcaPatchedSourceControlFixedSections?: boolean
+ }
