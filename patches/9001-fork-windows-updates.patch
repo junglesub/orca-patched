@@ -37,7 +37,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index c361f064d..c143018aa 100644
+index 6f446dea7..1ff758fdc 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
 @@ -144,6 +144,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
@@ -46,10 +46,10 @@ index c361f064d..c143018aa 100644
  const isWinDevChannel = isWinHourly || isWinAdhoc
 +// Orca Patched: fork Windows builds are unsigned like dev channels, so they omit publisherName and skip updater signer checks.
 +const isWinUnsignedBuild = true
- const isMacRelease = process.env.ORCA_MAC_RELEASE === '1' || isMacHourly || isMacAdhoc
- const isLinuxArm64Release = process.env.ORCA_LINUX_ARM64_RELEASE === '1'
- const localBuildVersion =
-@@ -838,9 +840,9 @@ module.exports = {
+ const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
+ const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
+ const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
+@@ -843,9 +845,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -61,7 +61,7 @@ index c361f064d..c143018aa 100644
      extraResources: [
        ...commonExtraResources,
        ...createPlatformRustHelperResources('win32'),
-@@ -1092,8 +1094,9 @@ module.exports = {
+@@ -1097,8 +1099,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -410,7 +410,7 @@ index 86ffe0ecf..e00b6d5c4 100644
  
    it('still classifies the remaining dev channels', () => {
 diff --git a/src/shared/updater/release-channel.ts b/src/shared/updater/release-channel.ts
-index 3353c8fe2..a9374f06c 100644
+index 011bc877e..5f426c80c 100644
 --- a/src/shared/updater/release-channel.ts
 +++ b/src/shared/updater/release-channel.ts
 @@ -15,6 +15,8 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> =
