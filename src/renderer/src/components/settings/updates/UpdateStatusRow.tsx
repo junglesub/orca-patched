@@ -160,10 +160,12 @@ export function UpdateStatusRow({
             !hasAction && 'col-end-4'
           )}
         >
-          <span className="shrink-0">
-            {t('settings.general.about.version', 'Orca {{version}}', { version: version.semver })}
-          </span>
+          {/* Orca Patched: the product name is not translated. */}
+          <span className="shrink-0">Orca Patched {version.semver}</span>
           {version.suffix ? <span className="min-w-0 truncate">{version.suffix}</span> : null}
+          <span className="ml-1.5 min-w-0 shrink truncate font-normal text-muted-foreground">
+            by junglesub
+          </span>
         </div>
         <div
           className={cn(

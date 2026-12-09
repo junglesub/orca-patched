@@ -132,7 +132,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   const macAppMenu: Electron.MenuItemConstructorOptions = {
     label: options.appMenuLabel ?? app.name,
     submenu: [
-      labeledAppMenuRole('about', 'menu.about', 'About Orca'),
+      { role: 'about', label: 'About Orca Patched' },
       checkForUpdatesItem,
       settingsItem,
       { type: 'separator' },
@@ -291,7 +291,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         ? []
         : ([
             { type: 'separator' },
-            labeledAppMenuRole('about', 'menu.about', 'About Orca'),
+            { role: 'about', label: 'About Orca Patched' },
             checkForUpdatesItem
           ] satisfies Electron.MenuItemConstructorOptions[]))
     ]

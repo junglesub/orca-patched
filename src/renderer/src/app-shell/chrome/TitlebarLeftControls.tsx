@@ -150,6 +150,10 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           /* Replace native Windows/Linux chrome with logo and application-menu access. */
           <>
             <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+            {/* Orca Patched: mark the build so it is never mistaken for official Orca. */}
+            <span className="titlebar-patched-badge" title="Orca Patched by junglesub">
+              PATCHED
+            </span>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button

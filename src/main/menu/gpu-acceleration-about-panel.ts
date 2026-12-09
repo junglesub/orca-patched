@@ -44,9 +44,12 @@ export function createGpuAccelerationAboutPanelOptions({
   const status = translateMain('native.about.gpu.summary', 'GPU acceleration: {{status}}', {
     status: describeGpuAcceleration(gpuFeatureStatus, gpuFallbackActive)
   })
+  // Orca Patched: name the build and its maintainer wherever the native About panel shows.
   return {
-    applicationName: appName,
+    applicationName: appName === 'Orca' ? 'Orca Patched' : appName,
     applicationVersion: appVersion,
-    ...(platform === 'linux' ? { copyright: status } : { credits: status })
+    ...(platform === 'linux'
+      ? { copyright: `Orca Patched by junglesub\n${status}` }
+      : { copyright: 'Orca Patched by junglesub', credits: status })
   }
 }
