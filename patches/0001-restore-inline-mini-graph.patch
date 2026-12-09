@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: junglesub <junglesubmarine@gmail.com>
 Date: Tue, 8 Dec 2026 17:13:35 +0900
-Subject: [PATCH 1/2] feat(source-control): restore the inline Commits mini
+Subject: [PATCH 1/3] feat(source-control): restore the inline Commits mini
  graph under Changes
 
 Restores the collapsible Commits section at the bottom of the Source
@@ -649,7 +649,7 @@ index bd18203a0..d684c2b95 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 9 Dec 2026 00:24:19 +0000
-Subject: [PATCH 2/2] feat(source-control): resize the Commits list and leave
+Subject: [PATCH 2/3] feat(source-control): resize the Commits list and leave
  the floating button in place
 
 Dragging the Commits section's top edge, or the arrow keys on it, sets
@@ -1000,3 +1000,267 @@ index d684c2b95..d2d130903 100644
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "无法启动选定的代理",
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 06:29:00 +0000
+Subject: [PATCH 3/3] feat(source-control): show the base branch history in the
+ Commits section
+
+The Commits section read the scope menu's branch-only page, so on a
+feature branch it listed only the branch's own commits. It now reads its
+own page of HEAD's recent history, base branch included, the way the
+section did before it was removed. The scope menu keeps its branch-only
+page, and the section still reads only while it is open and on screen.
+---
+ .../listing/use-file-listing.ts               | 45 ++++++++++++-------
+ .../source-control/panel/commits-section.tsx  |  4 +-
+ .../panel/use-panel-foundation.ts             |  9 ++--
+ .../sync/git-history-full-history.test.tsx    | 41 +++++++++++++++++
+ .../sync/git-history-hook-test-harness.tsx    |  4 +-
+ .../source-control/sync/use-git-history.ts    | 13 ++++--
+ 6 files changed, 87 insertions(+), 29 deletions(-)
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
+
+diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
+index 060dd5b86..5c1e87aca 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
++++ b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
+@@ -35,6 +35,7 @@ export function useSourceControlFileListing({
+   isBranchVisible,
+   isFolder,
+   isGitHistoryNeeded,
++  isCommitsHistoryNeeded,
+   isMac,
+   refreshActiveGitStatusAfterMutation,
+   remoteActionError,
+@@ -63,6 +64,7 @@ export function useSourceControlFileListing({
+   isBranchVisible: boolean
+   isFolder: boolean
+   isGitHistoryNeeded: boolean
++  isCommitsHistoryNeeded: boolean
+   isMac: boolean
+   refreshActiveGitStatusAfterMutation: SourceControlStatusRefresh['refreshActiveGitStatusAfterMutation']
+   remoteActionError: SourceControlActionError | null
+@@ -114,25 +116,32 @@ export function useSourceControlFileListing({
+     sourceControlViewMode,
+     collapsedSections
+   })
++  const historyInputs = {
++    activeRepoTarget,
++    activeWorktreeId,
++    worktreePath,
++    branchName,
++    compareBaseRef,
++    // Unknown while compare loads; null when it settled without a base OID.
++    compareBaseOid: !compareBaseRef
++      ? null
++      : !branchSummary || branchSummary.status === 'loading'
++        ? undefined
++        : (branchSummary.baseOid ?? null),
++    headOid,
++    isFolder,
++    isBranchVisible,
++    isGitHistoryVisible,
++    worktreeMap
++  }
+   const { gitHistoryContextKey, gitHistoryState, refreshGitHistory, refreshGitHistoryRef } =
++    useSourceControlGitHistory({ ...historyInputs, isGitHistoryNeeded })
++  // The Commits section shows HEAD's own history, base branch included, like the section upstream removed.
++  const { gitHistoryState: commitsHistoryState, refreshGitHistory: refreshCommitsHistory } =
+     useSourceControlGitHistory({
+-      activeRepoTarget,
+-      activeWorktreeId,
+-      worktreePath,
+-      branchName,
+-      compareBaseRef,
+-      // Unknown while compare loads; null when it settled without a base OID.
+-      compareBaseOid: !compareBaseRef
+-        ? null
+-        : !branchSummary || branchSummary.status === 'loading'
+-          ? undefined
+-          : (branchSummary.baseOid ?? null),
+-      headOid,
+-      isFolder,
+-      isBranchVisible,
+-      isGitHistoryNeeded,
+-      isGitHistoryVisible,
+-      worktreeMap
++      ...historyInputs,
++      isGitHistoryNeeded: isCommitsHistoryNeeded,
++      fullHistory: true
+     })
+ 
+   const visibleBranchRowKeys = useMemo(() => {
+@@ -242,6 +251,7 @@ export function useSourceControlFileListing({
+     bulkStagePaths,
+     bulkUnstagePaths,
+     clearSelection,
++    commitsHistoryState,
+     displaySections,
+     expandedSubmoduleKeys,
+     fileFilterState,
+@@ -265,6 +275,7 @@ export function useSourceControlFileListing({
+     normalizedFilter,
+     openCommittedDiff,
+     pushRecovery,
++    refreshCommitsHistory,
+     refreshGitHistory,
+     refreshGitHistoryRef,
+     resolveSplitTargetGroupId,
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
+index 554a8bd7c..c47196fac 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
+@@ -219,9 +219,9 @@ export function SourceControlCommitsSection({
+     changeScope,
+     collapsedSections,
+     fileListScrollElement,
+-    gitHistoryState,
++    commitsHistoryState: gitHistoryState,
+     handleCommitAction,
+-    refreshGitHistory,
++    refreshCommitsHistory: refreshGitHistory,
+     setChangeScope,
+     setCommitsSectionOnScreen,
+     toggleSection
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
+index 0b9fd5b60..c6eb6b680 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
+@@ -74,11 +74,10 @@ export function useSourceControlPanelFoundation() {
+     headOid: gitStatusLoaded ? (activeGitStatusHead ?? null) : undefined,
+     isBranchVisible,
+     isFolder,
+-    // History feeds the scope menu, a picked commit's existence check and the open, on-screen Commits section.
+-    isGitHistoryNeeded:
+-      changeScopeMenuOpen ||
+-      changeScope.kind === 'commit' ||
+-      (commitsSectionOnScreen && !collapsedSections.has(COMMITS_SECTION_KEY)),
++    // History feeds only the scope menu and a picked commit's existence check.
++    isGitHistoryNeeded: changeScopeMenuOpen || changeScope.kind === 'commit',
++    // The open, on-screen Commits section reads its own full-history page.
++    isCommitsHistoryNeeded: commitsSectionOnScreen && !collapsedSections.has(COMMITS_SECTION_KEY),
+     isMac,
+     refreshActiveGitStatusAfterMutation,
+     remoteActionError,
+diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
+new file mode 100644
+index 000000000..db1da17e3
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
+@@ -0,0 +1,41 @@
++// @vitest-environment happy-dom
++import { act } from 'react'
++import { describe, expect, it } from 'vitest'
++import { mount, historyProbe, historyResult, mocks } from './git-history-hook-test-harness'
++
++describe('full-history page', () => {
++  it('reads HEAD history with the base as metadata, not only the branch range', async () => {
++    mount({ fullHistory: true })
++    await act(() => Promise.resolve())
++
++    const options = mocks.getRuntimeGitHistory.mock.calls[0]?.[1]
++    expect(options).toMatchObject({ limit: 50, baseRef: 'origin/main' })
++    expect(options).not.toHaveProperty('branchOnly')
++    expect(options).not.toHaveProperty('branchListOnly')
++  })
++
++  it('keeps the branch-only page as the default read', async () => {
++    mount()
++    await act(() => Promise.resolve())
++
++    expect(mocks.getRuntimeGitHistory.mock.calls[0]?.[1]).toMatchObject({
++      branchOnly: true,
++      branchListOnly: true
++    })
++  })
++
++  it('never shares a slot with the branch-only page of the same worktree', async () => {
++    mocks.getRuntimeGitHistory.mockResolvedValueOnce(historyResult('branch only'))
++    mount()
++    await act(() => Promise.resolve())
++    const branchProbe = historyProbe.current
++
++    mocks.getRuntimeGitHistory.mockResolvedValueOnce(historyResult('full history'))
++    mount({ fullHistory: true })
++    await act(() => Promise.resolve())
++
++    expect(branchProbe?.gitHistoryState.result?.items[0].subject).toBe('branch only')
++    expect(historyProbe.current?.gitHistoryState.result?.items[0].subject).toBe('full history')
++    expect(mocks.getRuntimeGitHistory).toHaveBeenCalledTimes(2)
++  })
++})
+diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
+index 1aa70aeba..7f56f6921 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
++++ b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
+@@ -53,6 +53,7 @@ export function Probe(props: {
+   isGitHistoryNeeded?: boolean
+   isGitHistoryVisible?: boolean
+   worktreeMap?: ReadonlyMap<string, unknown>
++  fullHistory?: boolean
+ }): null {
+   historyProbe.current = useSourceControlGitHistory({
+     activeRepoTarget: props.activeRepoTarget ?? { kind: 'local' },
+@@ -66,7 +67,8 @@ export function Probe(props: {
+     isBranchVisible: props.isBranchVisible ?? true,
+     isGitHistoryNeeded: props.isGitHistoryNeeded ?? true,
+     isGitHistoryVisible: props.isGitHistoryVisible ?? true,
+-    worktreeMap: props.worktreeMap ?? ALL_WORKTREES
++    worktreeMap: props.worktreeMap ?? ALL_WORKTREES,
++    ...(props.fullHistory ? { fullHistory: true } : {})
+   })
+   return null
+ }
+diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts b/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
+index 22e2b3ad6..1b5af9fc4 100644
+--- a/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
++++ b/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
+@@ -49,7 +49,8 @@ export function useSourceControlGitHistory({
+   isBranchVisible,
+   isGitHistoryNeeded,
+   isGitHistoryVisible,
+-  worktreeMap
++  worktreeMap,
++  fullHistory = false
+ }: {
+   activeRepoTarget: RuntimeClientTarget | null
+   activeWorktreeId: string | null
+@@ -65,6 +66,8 @@ export function useSourceControlGitHistory({
+   isGitHistoryNeeded: boolean
+   isGitHistoryVisible: boolean
+   worktreeMap: ReadonlyMap<string, unknown>
++  /** Read HEAD's whole recent history (base branch included) instead of only the commits the base lacks. */
++  fullHistory?: boolean
+ }): {
+   gitHistoryContextKey: string
+   gitHistoryState: GitHistoryPanelState
+@@ -80,7 +83,9 @@ export function useSourceControlGitHistory({
+     activeWorktreeId,
+     activeRepoTarget?.kind ?? null,
+     activeRepoTarget?.kind === 'environment' ? activeRepoTarget.environmentId : null,
+-    connectionId ?? null
++    connectionId ?? null,
++    // A full-history page is a different read, so it never shares a slot with the branch-only page.
++    ...(fullHistory ? ['full-history'] : [])
+   ])
+   const statusHeadOid = headOid === '(initial)' ? null : headOid
+   const historyFence = useMemo<GitHistoryFence>(
+@@ -186,8 +191,7 @@ export function useSourceControlGitHistory({
+             limit: GIT_HISTORY_DEFAULT_LIMIT,
+             baseRef: compareBaseRef,
+             // Commits the base lacks, without the pushed state, statistics or counts the menu never shows.
+-            branchOnly: true,
+-            branchListOnly: true,
++            ...(fullHistory ? {} : { branchOnly: true, branchListOnly: true }),
+             ...(options?.wakeWslDistro ? { wakeWslDistro: true } : {})
+           }
+         )
+@@ -222,6 +226,7 @@ export function useSourceControlGitHistory({
+       activeWorktreeId,
+       compareBaseRef,
+       connectionId,
++      fullHistory,
+       historyFence,
+       isBranchVisible,
+       isFolder,
