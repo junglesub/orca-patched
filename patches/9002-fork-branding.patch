@@ -1,0 +1,125 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 00:35:16 +0000
+Subject: [PATCH] chore(orca-patched): brand the app as Orca Patched
+
+Show a PATCHED label next to the titlebar logo and name the app
+"Orca Patched by junglesub" in the About panel, the app menu and the
+Settings update row, so the fork is never mistaken for the official
+build. The [P] app icons are drawn at build time by the fork's
+release workflow, so no image files live in this patch.
+---
+ src/main/menu/gpu-acceleration-about-panel.ts |  7 +++++--
+ src/main/menu/register-app-menu.ts            |  4 ++--
+ .../app-shell/chrome/TitlebarLeftControls.tsx |  4 ++++
+ src/renderer/src/assets/main.css              | 20 +++++++++++++++++++
+ .../settings/updates/UpdateStatusRow.tsx      |  8 +++++---
+ 5 files changed, 36 insertions(+), 7 deletions(-)
+
+diff --git a/src/main/menu/gpu-acceleration-about-panel.ts b/src/main/menu/gpu-acceleration-about-panel.ts
+index f6170412e..735d429bf 100644
+--- a/src/main/menu/gpu-acceleration-about-panel.ts
++++ b/src/main/menu/gpu-acceleration-about-panel.ts
+@@ -44,9 +44,12 @@ export function createGpuAccelerationAboutPanelOptions({
+   const status = translateMain('native.about.gpu.summary', 'GPU acceleration: {{status}}', {
+     status: describeGpuAcceleration(gpuFeatureStatus, gpuFallbackActive)
+   })
++  // Orca Patched: name the build and its maintainer wherever the native About panel shows.
+   return {
+-    applicationName: appName,
++    applicationName: appName === 'Orca' ? 'Orca Patched' : appName,
+     applicationVersion: appVersion,
+-    ...(platform === 'linux' ? { copyright: status } : { credits: status })
++    ...(platform === 'linux'
++      ? { copyright: `Orca Patched by junglesub\n${status}` }
++      : { copyright: 'Orca Patched by junglesub', credits: status })
+   }
+ }
+diff --git a/src/main/menu/register-app-menu.ts b/src/main/menu/register-app-menu.ts
+index 42082eb00..c82335c5c 100644
+--- a/src/main/menu/register-app-menu.ts
++++ b/src/main/menu/register-app-menu.ts
+@@ -132,7 +132,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
+   const macAppMenu: Electron.MenuItemConstructorOptions = {
+     label: options.appMenuLabel ?? app.name,
+     submenu: [
+-      labeledAppMenuRole('about', 'menu.about', 'About Orca'),
++      { role: 'about', label: 'About Orca Patched' },
+       checkForUpdatesItem,
+       settingsItem,
+       { type: 'separator' },
+@@ -291,7 +291,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
+         ? []
+         : ([
+             { type: 'separator' },
+-            labeledAppMenuRole('about', 'menu.about', 'About Orca'),
++            { role: 'about', label: 'About Orca Patched' },
+             checkForUpdatesItem
+           ] satisfies Electron.MenuItemConstructorOptions[]))
+     ]
+diff --git a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
+index 3170b4668..39427588d 100644
+--- a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
++++ b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
+@@ -149,6 +149,10 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
+           /* Replace native Windows/Linux chrome with logo and application-menu access. */
+           <>
+             <img src={logo} alt="" aria-hidden className="titlebar-logo" />
++            {/* Orca Patched: mark the build so it is never mistaken for official Orca. */}
++            <span className="titlebar-patched-badge" title="Orca Patched by junglesub">
++              PATCHED
++            </span>
+             <Tooltip>
+               <TooltipTrigger asChild>
+                 <button
+diff --git a/src/renderer/src/assets/main.css b/src/renderer/src/assets/main.css
+index 4cbca07c2..ffb0711fa 100644
+--- a/src/renderer/src/assets/main.css
++++ b/src/renderer/src/assets/main.css
+@@ -2398,6 +2398,26 @@ html.native-shell .app-layout {
+   opacity: 0.75;
+ }
+ 
++/* Orca Patched: build marker beside the titlebar logo. */
++.titlebar-patched-badge {
++  flex-shrink: 0;
++  margin-right: 4px;
++  padding: 1px 5px;
++  border-radius: 4px;
++  /* Quiet monotone gray that follows the theme, so it reads as a tag rather than an alert. */
++  background: #2e2e2e;
++  color: #a3a3a3;
++  font-size: 9px;
++  font-weight: 700;
++  letter-spacing: 0.06em;
++  line-height: 14px;
++}
++
++:root:not(.dark) .titlebar-patched-badge {
++  background: #e5e5e5;
++  color: #525252;
++}
++
+ /* .dark lives on the root; descendant :not(.dark) would also match dark mode. */
+ :root:not(.dark) .titlebar-logo {
+   filter: invert(1);
+diff --git a/src/renderer/src/components/settings/updates/UpdateStatusRow.tsx b/src/renderer/src/components/settings/updates/UpdateStatusRow.tsx
+index 0ad745e03..da9a2aff9 100644
+--- a/src/renderer/src/components/settings/updates/UpdateStatusRow.tsx
++++ b/src/renderer/src/components/settings/updates/UpdateStatusRow.tsx
+@@ -160,10 +160,12 @@ export function UpdateStatusRow({
+             !hasAction && 'col-end-4'
+           )}
+         >
+-          <span className="shrink-0">
+-            {t('settings.general.about.version', 'Orca {{version}}', { version: version.semver })}
+-          </span>
++          {/* Orca Patched: the product name is not translated. */}
++          <span className="shrink-0">Orca Patched {version.semver}</span>
+           {version.suffix ? <span className="min-w-0 truncate">{version.suffix}</span> : null}
++          <span className="ml-1.5 min-w-0 shrink truncate font-normal text-muted-foreground">
++            by junglesub
++          </span>
+         </div>
+         <div
+           className={cn(

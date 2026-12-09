@@ -10,22 +10,34 @@ Stable and RC app updates now read the fork's releases feed,
 like the dev channels, omits publisherName and the updater signer
 check. MAIN_RELEASE_REPO keeps serving policy and runtime assets.
 
+Rebuilds of an upstream version after a patch change are versioned
+1.4.298+patched.1, +patched.2 and so on. Semver ignores the build
+metadata, so comparisons with official versions stay exact; the fork's
+release ordering and electron-updater's update check treat a later
+rebuild of the running version as an update.
+
 Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- config/electron-builder.config.cjs                    | 11 +++++++----
- src/main/updater/lifecycle/updater-setup.ts           |  5 ++++-
- .../releases/remote-server-release-policy.test.ts     |  2 +-
- .../releases/updater-daemon-protocol-guard.test.ts    |  2 +-
- .../updater/releases/updater-latest-stable-release.ts | 10 +++++++---
- .../releases/updater-release-feed-fetch.test.ts       |  2 +-
- .../updater/releases/updater-release-feed-fetch.ts    | 10 +++++++---
- .../updater/releases/updater-release-readiness.ts     |  3 ++-
- src/shared/updater/release-channel.test.ts            |  4 ++--
- src/shared/updater/release-channel.ts                 |  8 +++++---
- 10 files changed, 37 insertions(+), 20 deletions(-)
+ config/electron-builder.config.cjs            | 11 +++--
+ src/main/updater/electron-updater-loader.ts   | 27 ++++++++++-
+ src/main/updater/lifecycle/updater-setup.ts   |  5 +-
+ .../remote-server-release-policy.test.ts      |  2 +-
+ .../updater-daemon-protocol-guard.test.ts     |  2 +-
+ src/main/updater/releases/updater-fallback.ts |  8 ++--
+ .../releases/updater-fork-revision.test.ts    | 48 +++++++++++++++++++
+ .../updater/releases/updater-fork-revision.ts | 25 ++++++++++
+ .../releases/updater-latest-stable-release.ts | 10 ++--
+ .../updater-release-feed-fetch.test.ts        |  2 +-
+ .../releases/updater-release-feed-fetch.ts    | 24 ++++++++--
+ .../releases/updater-release-readiness.ts     |  3 +-
+ src/shared/updater/release-channel.test.ts    |  4 +-
+ src/shared/updater/release-channel.ts         |  8 ++--
+ 14 files changed, 154 insertions(+), 25 deletions(-)
+ create mode 100644 src/main/updater/releases/updater-fork-revision.test.ts
+ create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index c361f064..c143018a 100644
+index c361f064d..c143018aa 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
 @@ -144,6 +144,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
@@ -61,8 +73,47 @@ index c361f064..c143018a 100644
      // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
      releaseType: devChannelRepo ? 'prerelease' : 'draft',
      ...getWindowsUpdateChannelPublishOptions()
+diff --git a/src/main/updater/electron-updater-loader.ts b/src/main/updater/electron-updater-loader.ts
+index f1ee45359..07d927fa8 100644
+--- a/src/main/updater/electron-updater-loader.ts
++++ b/src/main/updater/electron-updater-loader.ts
+@@ -1,8 +1,33 @@
+ import type { autoUpdater as electronUpdaterAutoUpdater } from 'electron-updater'
++import { isNewerForkRevision } from './releases/updater-fork-revision'
+ 
+ export type ElectronAutoUpdater = typeof electronUpdaterAutoUpdater
+ 
++type UpdateAvailabilityCheck = {
++  isUpdateAvailable(updateInfo: { version: string }): Promise<boolean>
++}
++
++const forkRevisionAware = new WeakSet<object>()
++
++/**
++ * Orca Patched: electron-updater compares versions without build metadata, so a rebuild of the
++ * running version (1.4.298 → 1.4.298+patched.1) would read as no update. Offer it as one.
++ */
++export function acceptForkRevisionUpdates(updater: object, getCurrentVersion: () => string): void {
++  if (forkRevisionAware.has(updater)) {
++    return
++  }
++  forkRevisionAware.add(updater)
++  const target = updater as UpdateAvailabilityCheck
++  const isUpdateAvailable = target.isUpdateAvailable.bind(updater)
++  target.isUpdateAvailable = async (updateInfo) =>
++    isNewerForkRevision(updateInfo.version, getCurrentVersion()) || isUpdateAvailable(updateInfo)
++}
++
+ export function loadElectronAutoUpdater(): ElectronAutoUpdater {
+   // Loading validates app.getVersion(); defer until packaged-update guards pass.
+-  return (require('electron-updater') as { autoUpdater: ElectronAutoUpdater }).autoUpdater
++  const updater = (require('electron-updater') as { autoUpdater: ElectronAutoUpdater }).autoUpdater
++  const { app } = require('electron') as { app: { getVersion(): string } }
++  acceptForkRevisionUpdates(updater, () => app.getVersion())
++  return updater
+ }
 diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
-index 339963c7..d0b3ab91 100644
+index 339963c74..d0b3ab91c 100644
 --- a/src/main/updater/lifecycle/updater-setup.ts
 +++ b/src/main/updater/lifecycle/updater-setup.ts
 @@ -1,6 +1,7 @@
@@ -85,7 +136,7 @@ index 339963c7..d0b3ab91 100644
      }
      if (this.autoUpdaterInitialized) {
 diff --git a/src/main/updater/releases/remote-server-release-policy.test.ts b/src/main/updater/releases/remote-server-release-policy.test.ts
-index 67109805..56576a83 100644
+index 671098058..56576a834 100644
 --- a/src/main/updater/releases/remote-server-release-policy.test.ts
 +++ b/src/main/updater/releases/remote-server-release-policy.test.ts
 @@ -311,7 +311,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
@@ -98,7 +149,7 @@ index 67109805..56576a83 100644
              })
            }
 diff --git a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
-index 74ae898b..d02f49ed 100644
+index 74ae898b0..d02f49edf 100644
 --- a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 +++ b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 @@ -10,7 +10,7 @@ vi.mock('electron', () => ({ net: { fetch: netFetchMock, request: netRequestMock
@@ -110,8 +161,119 @@ index 74ae898b..d02f49ed 100644
  const HOURLY = '1.4.281-hourly.202611281800'
  
  const LEGS = [
+diff --git a/src/main/updater/releases/updater-fallback.ts b/src/main/updater/releases/updater-fallback.ts
+index 58213afb6..ee7c09d22 100644
+--- a/src/main/updater/releases/updater-fallback.ts
++++ b/src/main/updater/releases/updater-fallback.ts
+@@ -5,6 +5,7 @@ import {
+   isPrereleaseAppVersion,
+   isValidAppVersion
+ } from '../../../shared/app-lifecycle/identity/app-version'
++import { forkRevisionOf } from './updater-fork-revision'
+ 
+ function parseComparableSemver(value: string) {
+   const parsed = parse(value.trim().replace(/^V/, 'v'))
+@@ -15,9 +16,10 @@ function parseComparableSemver(value: string) {
+ export function compareVersions(left: string, right: string): number {
+   const leftSemver = parseComparableSemver(left)
+   const rightSemver = parseComparableSemver(right)
+-  return leftSemver && rightSemver
+-    ? leftSemver.compare(rightSemver)
+-    : compareAppVersions(left, right)
++  const order =
++    leftSemver && rightSemver ? leftSemver.compare(rightSemver) : compareAppVersions(left, right)
++  // Orca Patched: a later rebuild of the same version (+patched.N) sorts above it.
++  return order !== 0 ? order : Math.sign(forkRevisionOf(left) - forkRevisionOf(right))
+ }
+ export const isPrereleaseVersion = isPrereleaseAppVersion
+ export const isValidVersion = isValidAppVersion
+diff --git a/src/main/updater/releases/updater-fork-revision.test.ts b/src/main/updater/releases/updater-fork-revision.test.ts
+new file mode 100644
+index 000000000..1fe3ce9a8
+--- /dev/null
++++ b/src/main/updater/releases/updater-fork-revision.test.ts
+@@ -0,0 +1,48 @@
++import { describe, expect, it, vi } from 'vitest'
++import { acceptForkRevisionUpdates } from '../electron-updater-loader'
++import { compareVersions } from './updater-fallback'
++import { forkRevisionOf, isNewerForkRevision } from './updater-fork-revision'
++
++describe('Orca Patched rebuild versions', () => {
++  it('reads the rebuild number', () => {
++    expect(forkRevisionOf('1.4.298')).toBe(0)
++    expect(forkRevisionOf('1.4.298+patched.1')).toBe(1)
++    expect(forkRevisionOf('v1.4.298+patched.12')).toBe(12)
++    expect(forkRevisionOf('1.4.298+build.3')).toBe(0)
++  })
++
++  it('treats a later rebuild of the same version as newer', () => {
++    expect(isNewerForkRevision('1.4.298+patched.1', '1.4.298')).toBe(true)
++    expect(isNewerForkRevision('v1.4.298+patched.2', '1.4.298+patched.1')).toBe(true)
++    expect(isNewerForkRevision('1.4.298+patched.1', '1.4.298+patched.1')).toBe(false)
++    expect(isNewerForkRevision('1.4.298', '1.4.298+patched.1')).toBe(false)
++    expect(isNewerForkRevision('1.4.299+patched.1', '1.4.298')).toBe(false)
++  })
++
++  it('orders rebuilds after their version and before the next one', () => {
++    const versions = ['1.4.299', '1.4.298+patched.2', '1.4.298', '1.4.298+patched.1', '1.4.297']
++    expect([...versions].sort(compareVersions)).toEqual([
++      '1.4.297',
++      '1.4.298',
++      '1.4.298+patched.1',
++      '1.4.298+patched.2',
++      '1.4.299'
++    ])
++    expect(compareVersions('1.4.298+patched.1', '1.4.298+patched.1')).toBe(0)
++  })
++
++  it('lets electron-updater offer a rebuild of the running version', async () => {
++    const original = vi.fn(async ({ version }: { version: string }) => version === '1.4.299')
++    const updater = { isUpdateAvailable: original }
++    let running = '1.4.298'
++    acceptForkRevisionUpdates(updater, () => running)
++    acceptForkRevisionUpdates(updater, () => running)
++
++    await expect(updater.isUpdateAvailable({ version: '1.4.298+patched.1' })).resolves.toBe(true)
++    await expect(updater.isUpdateAvailable({ version: '1.4.299' })).resolves.toBe(true)
++    await expect(updater.isUpdateAvailable({ version: '1.4.298' })).resolves.toBe(false)
++    running = '1.4.298+patched.1'
++    await expect(updater.isUpdateAvailable({ version: '1.4.298+patched.1' })).resolves.toBe(false)
++    expect(original).toHaveBeenCalledTimes(3)
++  })
++})
+diff --git a/src/main/updater/releases/updater-fork-revision.ts b/src/main/updater/releases/updater-fork-revision.ts
+new file mode 100644
+index 000000000..639cfdb8b
+--- /dev/null
++++ b/src/main/updater/releases/updater-fork-revision.ts
+@@ -0,0 +1,25 @@
++/**
++ * Orca Patched rebuilds an upstream version when its patches change and marks each rebuild with
++ * build metadata: 1.4.298, then 1.4.298+patched.1, 1.4.298+patched.2. Semver ignores build
++ * metadata, so comparisons with official versions stay exact; only the fork's own update checks
++ * use the revision to order rebuilds of the same version.
++ */
++const FORK_REVISION = /\+patched\.(\d+)$/
++
++/** The rebuild number of a fork version; 0 for the first build of an upstream version. */
++export function forkRevisionOf(version: string): number {
++  const match = version.trim().match(FORK_REVISION)
++  return match ? Number(match[1]) : 0
++}
++
++function withoutBuildMetadata(version: string): string {
++  return version.trim().replace(/^v/i, '').replace(/\+.*$/, '')
++}
++
++/** True when `candidate` is a later rebuild of the same version as `current`. */
++export function isNewerForkRevision(candidate: string, current: string): boolean {
++  return (
++    withoutBuildMetadata(candidate) === withoutBuildMetadata(current) &&
++    forkRevisionOf(candidate) > forkRevisionOf(current)
++  )
++}
 diff --git a/src/main/updater/releases/updater-latest-stable-release.ts b/src/main/updater/releases/updater-latest-stable-release.ts
-index 50c26d4b..8a3fe0d2 100644
+index 50c26d4b8..8a3fe0d2a 100644
 --- a/src/main/updater/releases/updater-latest-stable-release.ts
 +++ b/src/main/updater/releases/updater-latest-stable-release.ts
 @@ -1,5 +1,8 @@
@@ -144,7 +306,7 @@ index 50c26d4b..8a3fe0d2 100644
          return null
        }
 diff --git a/src/main/updater/releases/updater-release-feed-fetch.test.ts b/src/main/updater/releases/updater-release-feed-fetch.test.ts
-index a122e5d8..3a3c01c5 100644
+index a122e5d8f..3a3c01c53 100644
 --- a/src/main/updater/releases/updater-release-feed-fetch.test.ts
 +++ b/src/main/updater/releases/updater-release-feed-fetch.test.ts
 @@ -6,7 +6,7 @@ vi.mock('electron', () => ({ net: { fetch: netFetchMock } }))
@@ -157,7 +319,7 @@ index a122e5d8..3a3c01c5 100644
  
  const FEED = ['<feed>', ENTRY, '</feed>']
 diff --git a/src/main/updater/releases/updater-release-feed-fetch.ts b/src/main/updater/releases/updater-release-feed-fetch.ts
-index 32241927..36f72085 100644
+index 322419270..6d899fe08 100644
 --- a/src/main/updater/releases/updater-release-feed-fetch.ts
 +++ b/src/main/updater/releases/updater-release-feed-fetch.ts
 @@ -1,13 +1,17 @@
@@ -181,8 +343,32 @@ index 32241927..36f72085 100644
  const ENTRY_UPDATED_RE = /<updated>([^<]+)<\/updated>/
  // Why: the feed is ~3 MB uncompressed and GitHub can take seconds to render it, so a total 5 s
  // deadline failed slow links mid-body (#55015). Only a body stall fails fast; retries and the
+@@ -88,10 +92,22 @@ async function fetchReleaseFeedOnce(deadline: AbortSignal): Promise<DatedRelease
+   }
+ }
+ 
++// Orca Patched: rebuild tags carry `+`, which the feed may percent-encode.
++function decodeReleaseTag(raw: string | undefined): string | null {
++  if (!raw) {
++    return null
++  }
++  try {
++    return decodeURIComponent(raw)
++  } catch {
++    return null
++  }
++}
++
+ function parseReleaseFeed(body: string): DatedReleaseTag[] {
+   const tags: DatedReleaseTag[] = []
+   for (const entry of body.matchAll(ENTRY_RE)) {
+-    const tag = entry[1].match(TAG_HREF_RE)?.[1]
++    const tag = decodeReleaseTag(entry[1].match(TAG_HREF_RE)?.[1])
+     if (!tag) {
+       continue
+     }
 diff --git a/src/main/updater/releases/updater-release-readiness.ts b/src/main/updater/releases/updater-release-readiness.ts
-index 0827ed19..d4cc83c1 100644
+index 0827ed19c..d4cc83c17 100644
 --- a/src/main/updater/releases/updater-release-readiness.ts
 +++ b/src/main/updater/releases/updater-release-readiness.ts
 @@ -1,6 +1,7 @@
@@ -203,7 +389,7 @@ index 0827ed19..d4cc83c1 100644
  
  export function getReleaseDownloadUrl(tag: string): string {
 diff --git a/src/shared/updater/release-channel.test.ts b/src/shared/updater/release-channel.test.ts
-index 86ffe0ec..e00b6d5c 100644
+index 86ffe0ecf..e00b6d5c4 100644
 --- a/src/shared/updater/release-channel.test.ts
 +++ b/src/shared/updater/release-channel.test.ts
 @@ -1,6 +1,6 @@
@@ -224,7 +410,7 @@ index 86ffe0ec..e00b6d5c 100644
  
    it('still classifies the remaining dev channels', () => {
 diff --git a/src/shared/updater/release-channel.ts b/src/shared/updater/release-channel.ts
-index 3353c8fe..a9374f06 100644
+index 3353c8fe2..a9374f06c 100644
 --- a/src/shared/updater/release-channel.ts
 +++ b/src/shared/updater/release-channel.ts
 @@ -15,6 +15,8 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> =

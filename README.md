@@ -10,10 +10,12 @@ After that, the app checks this repository's latest release (`releases/latest/do
 
 ## Patches
 
-| Patch                                          | What it does                                                                                        |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `patches/0001-restore-inline-mini-graph.patch` | Adds a collapsible **Commits** section with a mini graph at the bottom of Source Control → Changes. |
-| `patches/9001-fork-windows-updates.patch`      | Release settings: app updates come from this repository, and Windows builds are unsigned.           |
+| Patch                                          | What it does                                                                                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `patches/0001-restore-inline-mini-graph.patch` | Adds a collapsible, resizable **Commits** section with a mini graph at the bottom of Source Control → Changes.                                               |
+| `patches/9001-fork-windows-updates.patch`      | Release settings: app updates come from this repository, and Windows builds are unsigned.                                                                    |
+| `patches/9002-fork-branding.patch`             | Names the app "Orca Patched by junglesub" and adds a PATCHED label next to the titlebar logo. The release build also adds a [P] to the app icon (see below). |
+| `patches/9003-patched-settings.patch`          | Adds an **Orca Patched** group to Settings → General, with a switch that hides the floating workspace button.                                                |
 
 ## How a release is made
 
@@ -21,9 +23,10 @@ After that, the app checks this repository's latest release (`releases/latest/do
 
 1. It looks up the newest stable Orca release and stops if this repository already has it.
 2. It checks out that version and applies `patches/*.patch` in file-name order with [`.orca-patched/scripts/apply-patches.sh`](.orca-patched/scripts/apply-patches.sh).
-3. It typechecks, runs the unit tests for the patched areas, builds, and packages the Windows installer.
-4. It publishes a release with the same version number (for example `v1.4.298`) as the latest release, with the installer, its blockmap and `latest.yml`.
+3. It draws a [P] badge on the app icons with [`.orca-patched/scripts/badge-icons.py`](.orca-patched/scripts/badge-icons.py), so no icon images are stored in this repository.
+4. It typechecks, runs the unit tests for the patched areas, builds, and packages the Windows installer.
+5. It publishes a release with the same version number (for example `v1.4.298`) as the latest release, with the installer, its blockmap and `latest.yml`.
 
-If a patch no longer applies or any check fails, nothing is published and the previous release stays latest. A push for a version that is already released runs the checks and the build without publishing.
+When a push changes `patches/` or `badge-icons.py` for a version that is already released, the rebuild is published as `vX.Y.Z+patched.N` (for example `v1.4.298+patched.1`), and installed apps take it as an update. Any other push for a released version runs the checks and the build without publishing. If a patch no longer applies or any check fails, nothing is published and the previous release stays latest.
 
 More detail, patch upkeep and the install checklist: [`.orca-patched/README.md`](.orca-patched/README.md).

@@ -47,6 +47,7 @@ jobs:
       build: ${{ steps.resolve.outputs.build }}
       publish: ${{ steps.resolve.outputs.publish }}
       tag: ${{ steps.resolve.outputs.tag }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
       version: ${{ steps.resolve.outputs.version }}
       upstream_sha: ${{ steps.resolve.outputs.upstream_sha }}
       replace: ${{ steps.resolve.outputs.replace }}
@@ -58,6 +59,7 @@ jobs:
           REQUESTED_TAG: ${{ inputs.tag }}
           REPLACE_EXISTING: ${{ inputs.replace_existing && 'true' || 'false' }}
           EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
           if [[ -n "$REQUESTED_TAG" ]]; then
@@ -83,32 +85,68 @@ jobs:
             exit 1
           fi
 
-          publish=true
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
-            if [[ "$REPLACE_EXISTING" == true ]]; then
-              echo "::notice::$tag is already released here; rebuilding it because replace_existing is set."
+          # This fork's releases of the upstream version: vX.Y.Z first, then vX.Y.Z+patched.N for
+          # each rebuild after a patch change. gh prints an error body on stdout, which grep drops.
+          tag_pattern="^${tag//./\\.}(\+patched\.[0-9]+)?$"
+          released="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' 2>/dev/null \
+            | grep -E "$tag_pattern" || true)"
+          last_revision=-1
+          current_tag=""
+          for released_tag in $released; do
+            revision=0
+            if [[ "$released_tag" =~ \+patched\.([0-9]+)$ ]]; then
+              revision="${BASH_REMATCH[1]}"
+            fi
+            if ((revision > last_revision)); then
+              last_revision="$revision"
+              current_tag="$released_tag"
+            fi
+          done
+
+          patches_changed=false
+          if [[ "$EVENT_NAME" == push ]]; then
+            if changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE_SHA...$GITHUB_SHA" --jq '.files[].filename' 2>/dev/null)"; then
+              # The icon badge is part of the app too, so a change to it ships like a patch change.
+              if grep -qE '^(patches/|\.orca-patched/scripts/badge-icons\.py$)' <<<"$changed"; then
+                patches_changed=true
+              fi
             else
-              publish=false
+              echo "::warning::Could not list the files this push changed; treating the patches as unchanged."
             fi
           fi
-          # A push checks the patches against the release even when it is already published.
+
+          publish=true
+          if ((last_revision < 0)); then
+            release_tag="$tag"
+          elif [[ "$REPLACE_EXISTING" == true ]]; then
+            release_tag="$current_tag"
+            echo "::notice::Rebuilding $current_tag because replace_existing is set."
+          elif [[ "$patches_changed" == true ]]; then
+            release_tag="$tag+patched.$((last_revision + 1))"
+            echo "::notice::The patches changed since $current_tag; publishing $release_tag."
+          else
+            release_tag="$current_tag"
+            publish=false
+          fi
+          # A push checks the patches against the release even when nothing is published.
           build="$publish"
           if [[ "$EVENT_NAME" == push ]]; then
             build=true
           fi
           if [[ "$build" == false ]]; then
-            echo "::notice::$tag is already released here; nothing to do."
+            echo "::notice::$current_tag is already released here; nothing to do."
           elif [[ "$publish" == false ]]; then
-            echo "::notice::$tag is already released here; running the checks and the build without publishing."
+            echo "::notice::$current_tag is already released here; running the checks and the build without publishing."
           fi
-          # gh prints the error body on stdout when the fork has no release yet, so keep only a tag.
+
           fork_latest=""
           if latest_json="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null)" \
-            && [[ "$latest_json" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            && [[ "$latest_json" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\+patched\.[0-9]+)?$ ]]; then
             fork_latest="$latest_json"
           fi
-          if [[ "$publish" == true && -n "$fork_latest" && "$fork_latest" != "$tag" ]]; then
-            newest="$(printf '%s\n%s\n' "${fork_latest#v}" "${tag#v}" | sort -V | tail -1)"
+          fork_latest_core="${fork_latest%%+*}"
+          if [[ "$publish" == true && -n "$fork_latest" && "$fork_latest_core" != "$tag" ]]; then
+            newest="$(printf '%s\n%s\n' "${fork_latest_core#v}" "${tag#v}" | sort -V | tail -1)"
             if [[ "$newest" != "${tag#v}" ]]; then
               echo "::error::$tag is older than the fork's latest release $fork_latest; installed apps would never update to it."
               exit 1
@@ -119,11 +157,12 @@ jobs:
             echo "build=$build"
             echo "publish=$publish"
             echo "tag=$tag"
-            echo "version=${tag#v}"
+            echo "release_tag=$release_tag"
+            echo "version=${release_tag#v}"
             echo "upstream_sha=$upstream_sha"
             echo "replace=$REPLACE_EXISTING"
           } >>"$GITHUB_OUTPUT"
-          echo "Upstream $tag at $upstream_sha; fork latest: ${fork_latest:-none}; build: $build; publish: $publish" >>"$GITHUB_STEP_SUMMARY"
+          echo "Upstream $tag at $upstream_sha; fork latest: ${fork_latest:-none}; release: $release_tag; build: $build; publish: $publish" >>"$GITHUB_STEP_SUMMARY"
 
   verify:
     needs: detect
@@ -202,6 +241,8 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=4096
       TAG: ${{ needs.detect.outputs.tag }}
       VERSION: ${{ needs.detect.outputs.version }}
+      # Packages the app as this version: X.Y.Z, or X.Y.Z+patched.N for a rebuild.
+      ORCA_LOCAL_BUILD_VERSION: ${{ needs.detect.outputs.version }}
     outputs:
       build_sha: ${{ steps.patch.outputs.build_sha }}
       orcad_template: ${{ steps.template.outputs.shipped }}
@@ -235,8 +276,17 @@ jobs:
         run: |
           set -euo pipefail
           bash .orca-patched-main/.orca-patched/scripts/apply-patches.sh .orca-patched-main/patches
-          rm -rf .orca-patched-main
           echo "build_sha=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          # The [P] icons are drawn here rather than stored in a patch; only the working tree changes.
+          python -m pip install --disable-pip-version-check --quiet pillow==11.3.0
+          python .orca-patched-main/.orca-patched/scripts/badge-icons.py
+          badged="$(git diff --name-only | wc -l)"
+          if [ "$badged" -ne 7 ]; then
+            echo "::error::Expected 7 badged icons, found $badged changed files."
+            git status --short
+            exit 1
+          fi
+          rm -rf .orca-patched-main
 
       - name: Setup pnpm
         uses: pnpm/setup@v2
@@ -295,6 +345,7 @@ jobs:
           set -euo pipefail
           grep -rlq 'source-control-commits-section' out/renderer || { echo "::error::The Commits mini graph is missing from out/renderer."; exit 1; }
           grep -rlq --include='*.js' 'junglesub/orca-patched' out/main || { echo "::error::The fork update source is missing from out/main."; exit 1; }
+          grep -rlq --include='*.js' 'Orca Patched by junglesub' out/main || { echo "::error::The Orca Patched branding is missing from out/main."; exit 1; }
 
       - name: Package the Windows app
         shell: pwsh
@@ -394,6 +445,7 @@ jobs:
       contents: write
     env:
       TAG: ${{ needs.detect.outputs.tag }}
+      RELEASE_TAG: ${{ needs.detect.outputs.release_tag }}
       VERSION: ${{ needs.detect.outputs.version }}
       UPSTREAM_SHA: ${{ needs.detect.outputs.upstream_sha }}
       BUILD_SHA: ${{ needs.build-windows.outputs.build_sha }}
@@ -442,6 +494,7 @@ jobs:
           {
             echo "Orca $TAG with the Orca Patched changes applied. Windows x64 only."
             echo
+            echo "- Version: \`$VERSION\`"
             echo "- Upstream release: https://github.com/$UPSTREAM_REPO/releases/tag/$TAG ($UPSTREAM_SHA)"
             echo "- Build commit: \`$BUILD_SHA\`"
             echo "- Patches:"
@@ -463,8 +516,8 @@ jobs:
         if: needs.detect.outputs.replace == 'true'
         shell: bash
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
-            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
+            gh release delete "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           fi
 
       - name: Tag the build commit
@@ -473,10 +526,10 @@ jobs:
         run: |
           set -euo pipefail
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git push "$remote" "HEAD:refs/tags/$TAG"; then
+          if git push "$remote" "HEAD:refs/tags/$RELEASE_TAG"; then
             echo "target=" >>"$GITHUB_OUTPUT"
           else
-            echo "::warning::Could not push the build commit as $TAG; tagging the fork's main branch instead."
+            echo "::warning::Could not push the build commit as $RELEASE_TAG; tagging the fork's main branch instead."
             echo "target=main" >>"$GITHUB_OUTPUT"
           fi
 
@@ -490,12 +543,12 @@ jobs:
           if [[ -n "$TARGET" ]]; then
             target_args=(--target "$TARGET")
           fi
-          gh release create "$TAG" \
+          gh release create "$RELEASE_TAG" \
             artifacts/orca-windows-setup.exe \
             artifacts/orca-windows-setup.exe.blockmap \
             artifacts/latest.yml \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Orca Patched $TAG" \
+            --title "Orca Patched $RELEASE_TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             --latest \
             "${target_args[@]}"
@@ -505,8 +558,8 @@ jobs:
         run: |
           set -euo pipefail
           latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
-          if [[ "$latest" != "$TAG" ]]; then
-            echo "::error::The fork's latest release is $latest, not $TAG."
+          if [[ "$latest" != "$RELEASE_TAG" ]]; then
+            echo "::error::The fork's latest release is $latest, not $RELEASE_TAG."
             exit 1
           fi
           for attempt in 1 2 3 4 5; do
