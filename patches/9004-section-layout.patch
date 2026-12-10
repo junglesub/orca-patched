@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 9 Dec 2026 07:57:46 +0000
+Date: Thu, 10 Dec 2026 01:52:40 +0000
 Subject: [PATCH] feat(orca-patched): Source Control sections scroll on their
  own, fit or fixed
 
@@ -17,9 +17,11 @@ On, the open sections keep a fixed share, equal until the border between
 two of them is dragged, and an almost empty section keeps its space. The
 split is kept in localStorage.
 
-The switch sits in Settings > General > Orca Patched with the PATCHED
-badge, and in the Source Control overflow menu. Folder cards and
-task-folder panels keep the single scrolling list.
+The switch sits in a new Orca Patched group in Settings > General, and
+in the Source Control overflow menu. Fork-only settings carry a PATCHED
+badge and use keys prefixed with orcaPatched so they never collide with
+upstream settings. Folder cards and task-folder panels keep the single
+scrolling list.
 ---
  .../source-control/listing/branch-section.tsx | 100 +++---
  .../listing/uncommitted-sections.tsx          |  72 ++--
@@ -32,15 +34,19 @@ task-folder panels keep the single scrolling list.
  .../panel/header-overflow-menu.tsx            |   7 +
  .../source-control/panel/panel-content.tsx    | 314 +++++++++---------
  .../source-control/panel/panel-ready.tsx      |   1 +
- .../orca-patched/OrcaPatchedSettings.tsx      |  36 +-
- .../settings/orca-patched-settings-types.ts   |   5 +
- 13 files changed, 796 insertions(+), 233 deletions(-)
+ .../settings/general/GeneralPane.tsx          |   6 +
+ .../orca-patched/OrcaPatchedSettings.tsx      |  77 +++++
+ src/shared/settings/global-settings-base.ts   |   2 +
+ .../settings/orca-patched-settings-types.ts   |  11 +
+ 15 files changed, 852 insertions(+), 232 deletions(-)
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-menu-item.tsx
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx
+ create mode 100644 src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
+ create mode 100644 src/shared/settings/orca-patched-settings-types.ts
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
 index 633482541..9d723a9b6 100644
@@ -1187,14 +1193,58 @@ index 0efd65abb..a467b4b4c 100644
              />
            )}
          </div>
+diff --git a/src/renderer/src/components/settings/general/GeneralPane.tsx b/src/renderer/src/components/settings/general/GeneralPane.tsx
+index 59831b073..e7a1029ea 100644
+--- a/src/renderer/src/components/settings/general/GeneralPane.tsx
++++ b/src/renderer/src/components/settings/general/GeneralPane.tsx
+@@ -29,6 +29,7 @@ import { useTranslate } from '@/i18n/use-translate'
+ import { DefaultWindowsProjectRuntimeSetting } from './project-runtime/DefaultWindowsProjectRuntimeSetting'
+ import { SettingsGroup } from '../section-layout/SettingsGroup'
+ import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
++import { OrcaPatchedSettingsSection } from '../orca-patched/OrcaPatchedSettings'
+ import { GeneralSearchResults } from './GeneralSearchResults'
+ import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
+ import { useOpenInMenuDraft } from './OpenInMenuSetting'
+@@ -156,6 +157,11 @@ function GeneralRootSettings({
+   }
+   return (
+     <>
++      <OrcaPatchedSettingsSection
++        query={query}
++        settings={settings}
++        updateSettings={updateSettings}
++      />
+       {matchesSettingsSearch(query, tabsEntries) ? (
+         <SettingsGroup title={t('settings.general.tabs.title', 'Tabs')}>
+           <RecentTabOrderControl
 diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-index ecb66fc1a..35e8c05cb 100644
---- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
+new file mode 100644
+index 000000000..7ce93cfdd
+--- /dev/null
 +++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-@@ -27,8 +27,27 @@ const HIDE_FLOATING_BUTTON: SettingsSearchEntry = {
-   keywords: ['patched', 'orca patched', 'floating', 'workspace', 'button', 'fab', 'hide', 'remove']
- }
- 
+@@ -0,0 +1,77 @@
++// Orca Patched: settings that exist only in this fork. Each one carries a PATCHED badge, and its
++// key starts with `orcaPatched` so it never collides with an upstream setting. Copy is plain
++// English on purpose: fork-only strings stay out of the upstream locale catalogs.
++import type React from 'react'
++import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
++import { matchesSettingsSearch, type SettingsSearchEntry } from '../search/settings-search'
++import { SearchableSetting } from '../section-layout/SearchableSetting'
++import { SettingsGroup } from '../section-layout/SettingsGroup'
++import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
++
++export function PatchedSettingBadge(): React.JSX.Element {
++  return (
++    <span
++      className="ml-2 inline-flex items-center rounded border border-border bg-muted px-1.5 py-px align-middle text-[9px] font-bold tracking-wider text-muted-foreground"
++      title="Added by Orca Patched"
++      data-testid="orca-patched-setting-badge"
++    >
++      PATCHED
++    </span>
++  )
++}
++
 +const FIXED_SECTIONS: SettingsSearchEntry = {
 +  title: 'Fixed Source Control section heights',
 +  description:
@@ -1214,24 +1264,25 @@ index ecb66fc1a..35e8c05cb 100644
 +  ]
 +}
 +
- export function getOrcaPatchedSettingsSearchEntries(): SettingsSearchEntry[] {
--  return [HIDE_FLOATING_BUTTON]
-+  return [HIDE_FLOATING_BUTTON, FIXED_SECTIONS]
- }
- 
- export function OrcaPatchedSettingsSection({
-@@ -44,6 +63,7 @@ export function OrcaPatchedSettingsSection({
-     return null
-   }
-   const hidden = settings.orcaPatchedHideFloatingWorkspaceButton === true
++export function getOrcaPatchedSettingsSearchEntries(): SettingsSearchEntry[] {
++  return [FIXED_SECTIONS]
++}
++
++export function OrcaPatchedSettingsSection({
++  query,
++  settings,
++  updateSettings
++}: {
++  query: string
++  settings: GlobalSettings
++  updateSettings: (updates: Partial<GlobalSettings>) => void
++}): React.JSX.Element | null {
++  if (!matchesSettingsSearch(query, getOrcaPatchedSettingsSearchEntries())) {
++    return null
++  }
 +  const fixedSections = settings.orcaPatchedSourceControlFixedSections === true
-   return (
-     <SettingsGroup title="Orca Patched">
-       <SearchableSetting {...HIDE_FLOATING_BUTTON}>
-@@ -60,6 +80,20 @@ export function OrcaPatchedSettingsSection({
-           onChange={() => updateSettings({ orcaPatchedHideFloatingWorkspaceButton: !hidden })}
-         />
-       </SearchableSetting>
++  return (
++    <SettingsGroup title="Orca Patched">
 +      <SearchableSetting {...FIXED_SECTIONS}>
 +        <SettingsSwitchRow
 +          label={
@@ -1246,20 +1297,43 @@ index ecb66fc1a..35e8c05cb 100644
 +          onChange={() => updateSettings({ orcaPatchedSourceControlFixedSections: !fixedSections })}
 +        />
 +      </SearchableSetting>
-     </SettingsGroup>
-   )
- }
++    </SettingsGroup>
++  )
++}
+diff --git a/src/shared/settings/global-settings-base.ts b/src/shared/settings/global-settings-base.ts
+index 2b46f242b..c7db5c707 100644
+--- a/src/shared/settings/global-settings-base.ts
++++ b/src/shared/settings/global-settings-base.ts
+@@ -37,6 +37,7 @@ import type { SshRemoteControlSettings } from '../remote-runtime/ssh/ssh-remote-
+ import type { AgentWorkspaceTrustSettings } from '../agent-launch/permissions/agent-workspace-trust-decision'
+ import type { KeybindingGlobalSettings } from '../keybindings/global-settings'
+ import type { FloatingWorkspaceRolloutSettings } from './floating-workspace-settings-types'
++import type { OrcaPatchedSettings } from './orca-patched-settings-types'
+ import type { WorkspaceBoardRolloutSettings } from './workspace-board-availability'
+ import type { WorkspaceCleanupPolicySettings } from '../workspace-cleanup/workspace-cleanup-policy'
+ import type { PRAutoRefreshSettings } from '../source-control/hosted-review/review-refresh-policy'
+@@ -112,6 +113,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
+   ManagedAccountNameSettings &
+   NewTabMenuSettings &
+   UiLanguageSettings &
++  OrcaPatchedSettings &
+   ChatDeleteSettings &
+   FloatingWorkspaceRolloutSettings &
+   WorkspaceBoardRolloutSettings &
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
-index 1d1676c17..9c5871ccc 100644
---- a/src/shared/settings/orca-patched-settings-types.ts
+new file mode 100644
+index 000000000..2126fa13a
+--- /dev/null
 +++ b/src/shared/settings/orca-patched-settings-types.ts
-@@ -5,4 +5,9 @@
- export type OrcaPatchedSettings = {
-   /** Hide the floating workspace button; the shortcut and the status bar launcher still work. */
-   orcaPatchedHideFloatingWorkspaceButton?: boolean
+@@ -0,0 +1,11 @@
++/**
++ * Orca Patched: settings that exist only in this fork. Every key starts with `orcaPatched` so it
++ * never collides with an upstream setting.
++ */
++export type OrcaPatchedSettings = {
 +  /**
 +   * Source Control sections keep a fixed share of the panel (true) instead of taking only the
 +   * space their files need (false, the default). Either way each section scrolls on its own.
 +   */
 +  orcaPatchedSourceControlFixedSections?: boolean
- }
++}
