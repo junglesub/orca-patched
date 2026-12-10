@@ -111,4 +111,8 @@ jobs:
             src/renderer/src/components/right-sidebar/source-control \
             src/main/updater \
             src/shared/updater \
+            src/shared/sidebar-list \
+            src/renderer/src/components/sidebar/worktree-list \
+            src/renderer/src/components/sidebar/workspace-card/template \
+            src/renderer/src/components/settings \
             config/scripts/windows-package-architecture.test.mjs

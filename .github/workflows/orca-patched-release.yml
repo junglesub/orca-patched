@@ -221,7 +221,7 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      # The areas the patches touch: the restored Commits section and the fork update source.
+      # The areas the patches touch: the restored Commits section, the fork update source, the sidebar Idle rows and the settings.
       - name: Unit tests for the patched areas
         run: |
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node
@@ -229,6 +229,10 @@ jobs:
             src/renderer/src/components/right-sidebar/source-control \
             src/main/updater \
             src/shared/updater \
+            src/shared/sidebar-list \
+            src/renderer/src/components/sidebar/worktree-list \
+            src/renderer/src/components/sidebar/workspace-card/template \
+            src/renderer/src/components/settings \
             config/scripts/windows-package-architecture.test.mjs
 
   build-windows:

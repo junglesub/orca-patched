@@ -35,7 +35,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
-index 3e368184e..4bd0c8c07 100644
+index 3e368184e5..4bd0c8c070 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
 @@ -16,7 +16,8 @@ export function SectionHeader({
@@ -65,14 +65,14 @@ index 3e368184e..4bd0c8c07 100644
                    'size-3.5 shrink-0 transition-transform',
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts
 new file mode 100644
-index 000000000..f70a5ad2e
+index 0000000000..f70a5ad2e1
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts
 @@ -0,0 +1 @@
 +export const COMMITS_SECTION_KEY = 'history'
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 new file mode 100644
-index 000000000..714d498ef
+index 0000000000..714d498ef2
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 @@ -0,0 +1,251 @@
@@ -328,7 +328,7 @@ index 000000000..714d498ef
 +  )
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
-index 02c6910c5..e492fb95a 100644
+index 02c6910c52..e492fb95ae 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
 @@ -19,8 +19,9 @@ const NO_COMMENT_COUNTS = new Map<string, number>()
@@ -352,7 +352,7 @@ index 02c6910c5..e492fb95a 100644
          // Height is fitted by useStickyFilterScroll so the stuck header never moves while filtering.
          <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-index 7cd1bf494..0efd65abb 100644
+index 7cd1bf4945..0efd65abb7 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 @@ -5,6 +5,7 @@ import { SourceControlNotesShelf } from '../notes/notes-shelf'
@@ -406,7 +406,7 @@ index 7cd1bf494..0efd65abb 100644
          </div>
  
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
-index 95c0d73f4..0b9fd5b60 100644
+index 95c0d73f4e..0b9fd5b606 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 @@ -4,6 +4,7 @@ import { useSourceControlAi } from '../ai/use-ai'
@@ -440,7 +440,7 @@ index 95c0d73f4..0b9fd5b60 100644
      refreshActiveGitStatusAfterMutation,
      remoteActionError,
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
-index c2d868e26..8d869cb07 100644
+index c2d868e26a..8d869cb078 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
 @@ -16,9 +16,11 @@ import {
@@ -481,10 +481,10 @@ index c2d868e26..8d869cb07 100644
      setFilterExpanded,
      setFilterQuery,
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 453c70d70..1ca18a37f 100644
+index 6e71d62b23..32f918d130 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -15811,7 +15811,9 @@
+@@ -15822,7 +15822,9 @@
              "operationAbortConfirm": "Zum Abbrechen erneut auswählen",
              "operationRunChangedTitle": "Nichts wurde abgebrochen",
              "operationRunChangedDescription": "Der Vorgang hat sich geändert, nachdem „Abbrechen“ gewählt wurde. Prüfe den aktuellen Stand und versuche es erneut.",
@@ -496,10 +496,10 @@ index 453c70d70..1ca18a37f 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 082f229a7..d8515deab 100644
+index ea4b2b8474..2d9f74b16b 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -16612,7 +16612,9 @@
+@@ -16667,7 +16667,9 @@
              "operationResolveLabel": "Resolve conflicts with AI",
              "operationRunChangedTitle": "Nothing was aborted",
              "operationRunChangedDescription": "The operation changed after Abort was chosen. Check its current state and try again.",
@@ -511,10 +511,10 @@ index 082f229a7..d8515deab 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index fdd5984b3..866285b34 100644
+index c2cfe31375..4a15281353 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -15250,7 +15250,9 @@
+@@ -15273,7 +15273,9 @@
              "operationAbortConfirm": "Vuelve a seleccionar para abortar",
              "operationRunChangedTitle": "No se abortó nada",
              "operationRunChangedDescription": "La operación cambió después de elegir Abortar. Revisa su estado actual e inténtalo de nuevo.",
@@ -526,10 +526,10 @@ index fdd5984b3..866285b34 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index f28d37d02..1bb31542d 100644
+index 4fa35942e2..221d1ff1f5 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -15657,7 +15657,9 @@
+@@ -15685,7 +15685,9 @@
              "operationAbortConfirm": "Sélectionnez à nouveau pour abandonner",
              "operationRunChangedTitle": "Rien n'a été abandonné",
              "operationRunChangedDescription": "L'opération a changé après le choix d'Abandonner. Vérifiez son état actuel et réessayez.",
@@ -541,10 +541,10 @@ index f28d37d02..1bb31542d 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index 3acb37d15..22fe01d6e 100644
+index 1b4c621f53..78b51f11d9 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -14891,7 +14891,9 @@
+@@ -14915,7 +14915,9 @@
              "operationAbortConfirm": "もう一度選択すると中止します",
              "operationRunChangedTitle": "何も中止されていません",
              "operationRunChangedDescription": "中止を選んだ後に操作が変わりました。現在の状態を確認して、もう一度お試しください。",
@@ -556,10 +556,10 @@ index 3acb37d15..22fe01d6e 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index ae667a429..f6dd6ff0c 100644
+index 16e5f543c4..eaf42d40bf 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -15023,7 +15023,9 @@
+@@ -15047,7 +15047,9 @@
              "operationAbortConfirm": "다시 선택하면 중단됩니다",
              "operationRunChangedTitle": "중단된 작업이 없습니다",
              "operationRunChangedDescription": "중단을 선택한 후 작업이 바뀌었습니다. 현재 상태를 확인하고 다시 시도하세요.",
@@ -571,10 +571,10 @@ index ae667a429..f6dd6ff0c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 11466acc7..5a4464c61 100644
+index 416804fee0..5503bd52c6 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -11970,7 +11970,9 @@
+@@ -11984,7 +11984,9 @@
              "operationAbortConfirm": "Selecione novamente para abortar",
              "operationRunChangedTitle": "Nada foi abortado",
              "operationRunChangedDescription": "A operação mudou depois que Abortar foi escolhido. Verifique o estado atual e tente novamente.",
@@ -586,10 +586,10 @@ index 11466acc7..5a4464c61 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index ea44d1d87..0a66b426b 100644
+index 0138829977..46911968e3 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -16735,7 +16735,9 @@
+@@ -16701,7 +16701,9 @@
              "operationAbortConfirm": "Выберите ещё раз, чтобы прервать",
              "operationRunChangedTitle": "Ничего не прервано",
              "operationRunChangedDescription": "Операция изменилась после выбора «Прервать». Проверьте её текущее состояние и попробуйте снова.",
@@ -601,10 +601,10 @@ index ea44d1d87..0a66b426b 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 34d7e6ce3..07102e49a 100644
+index 17183494c5..1d14f669ad 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -15820,7 +15820,9 @@
+@@ -15831,7 +15831,9 @@
              "operationAbortConfirm": "İptal etmek için tekrar seçin",
              "operationRunChangedTitle": "Hiçbir şey iptal edilmedi",
              "operationRunChangedDescription": "İptal seçildikten sonra işlem değişti. Güncel durumunu kontrol edip tekrar deneyin.",
@@ -616,10 +616,10 @@ index 34d7e6ce3..07102e49a 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index 163d7fba5..b2ac7a6cb 100644
+index 46238c3179..026fca2978 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -15636,7 +15636,9 @@
+@@ -15604,7 +15604,9 @@
              "operationAbortConfirm": "再次選取以中止",
              "operationRunChangedTitle": "沒有中止任何操作",
              "operationRunChangedDescription": "選擇中止後，操作已變更。請檢查目前狀態後再試一次。",
@@ -631,10 +631,10 @@ index 163d7fba5..b2ac7a6cb 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index bd18203a0..d684c2b95 100644
+index 37959c7bc7..18dfe5d032 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -14962,7 +14962,9 @@
+@@ -14941,7 +14941,9 @@
              "operationAbortConfirm": "再次选择以中止",
              "operationRunChangedTitle": "没有中止任何操作",
              "operationRunChangedDescription": "选择中止后，操作已更改。请检查当前状态后重试。",
@@ -672,7 +672,7 @@ floating workspace button above it, so the button stays at the bottom.
  12 files changed, 143 insertions(+), 19 deletions(-)
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
-index 714d498ef..554a8bd7c 100644
+index 714d498ef2..554a8bd7c9 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 @@ -1,5 +1,4 @@
@@ -847,10 +847,10 @@ index 714d498ef..554a8bd7c 100644
              const item = viewModel.historyItem
              const selected = item.id === selectedId
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 1ca18a37f..d2ee55921 100644
+index 32f918d130..298c57405b 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -15813,7 +15813,8 @@
+@@ -15824,7 +15824,8 @@
              "operationRunChangedDescription": "Der Vorgang hat sich geändert, nachdem „Abbrechen“ gewählt wurde. Prüfe den aktuellen Stand und versuche es erneut.",
              "operationRunUnknown": "Es ist nicht erkennbar, welcher Lauf angehalten ist, daher ist „Abbrechen“ hier deaktiviert. Aktualisiere die Quellcodeverwaltung oder brich ihn im Terminal ab.",
              "commitsSection": "Commits",
@@ -861,10 +861,10 @@ index 1ca18a37f..d2ee55921 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index d8515deab..947fec3e0 100644
+index 2d9f74b16b..e444f4053b 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -16614,7 +16614,8 @@
+@@ -16669,7 +16669,8 @@
              "operationRunChangedDescription": "The operation changed after Abort was chosen. Check its current state and try again.",
              "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
              "commitsSection": "Commits",
@@ -875,10 +875,10 @@ index d8515deab..947fec3e0 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 866285b34..0dc891f74 100644
+index 4a15281353..ca8c40fa48 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -15252,7 +15252,8 @@
+@@ -15275,7 +15275,8 @@
              "operationRunChangedDescription": "La operación cambió después de elegir Abortar. Revisa su estado actual e inténtalo de nuevo.",
              "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal.",
              "commitsSection": "Commits",
@@ -889,10 +889,10 @@ index 866285b34..0dc891f74 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 1bb31542d..941eccd62 100644
+index 221d1ff1f5..c774c3ba2c 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -15659,7 +15659,8 @@
+@@ -15687,7 +15687,8 @@
              "operationRunChangedDescription": "L'opération a changé après le choix d'Abandonner. Vérifiez son état actuel et réessayez.",
              "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal.",
              "commitsSection": "Commits",
@@ -903,10 +903,10 @@ index 1bb31542d..941eccd62 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index 22fe01d6e..8bba956ce 100644
+index 78b51f11d9..cdda09177a 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -14893,7 +14893,8 @@
+@@ -14917,7 +14917,8 @@
              "operationRunChangedDescription": "中止を選んだ後に操作が変わりました。現在の状態を確認して、もう一度お試しください。",
              "operationRunUnknown": "どの実行が一時停止中か判別できないため、ここでは中止できません。ソース管理を更新するか、ターミナルで中止してください。",
              "commitsSection": "コミット",
@@ -917,10 +917,10 @@ index 22fe01d6e..8bba956ce 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index f6dd6ff0c..89aad881b 100644
+index eaf42d40bf..bcc4f0ac97 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -15025,7 +15025,8 @@
+@@ -15049,7 +15049,8 @@
              "operationRunChangedDescription": "중단을 선택한 후 작업이 바뀌었습니다. 현재 상태를 확인하고 다시 시도하세요.",
              "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로 고치거나 터미널에서 중단하세요.",
              "commitsSection": "커밋",
@@ -931,10 +931,10 @@ index f6dd6ff0c..89aad881b 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 5a4464c61..2cf54b117 100644
+index 5503bd52c6..f5f905d8f3 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -11972,7 +11972,8 @@
+@@ -11986,7 +11986,8 @@
              "operationRunChangedDescription": "A operação mudou depois que Abortar foi escolhido. Verifique o estado atual e tente novamente.",
              "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal.",
              "commitsSection": "Commits",
@@ -945,10 +945,10 @@ index 5a4464c61..2cf54b117 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 0a66b426b..66f770f7d 100644
+index 46911968e3..35e41df8df 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -16737,7 +16737,8 @@
+@@ -16703,7 +16703,8 @@
              "operationRunChangedDescription": "Операция изменилась после выбора «Прервать». Проверьте её текущее состояние и попробуйте снова.",
              "operationRunUnknown": "Не удаётся определить, какой запуск приостановлен, поэтому «Прервать» здесь недоступно. Обновите систему управления версиями или прервите его в терминале.",
              "commitsSection": "Коммиты",
@@ -959,10 +959,10 @@ index 0a66b426b..66f770f7d 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 07102e49a..375580983 100644
+index 1d14f669ad..2529d793c2 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -15822,7 +15822,8 @@
+@@ -15833,7 +15833,8 @@
              "operationRunChangedDescription": "İptal seçildikten sonra işlem değişti. Güncel durumunu kontrol edip tekrar deneyin.",
              "operationRunUnknown": "Hangi çalıştırmanın duraklatıldığı anlaşılamıyor, bu yüzden İptal burada kapalı. Kaynak Denetimi’ni yenileyin veya bir terminalde iptal edin.",
              "commitsSection": "Commit'ler",
@@ -973,10 +973,10 @@ index 07102e49a..375580983 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index b2ac7a6cb..0c4cb1d92 100644
+index 026fca2978..41995c7d63 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -15638,7 +15638,8 @@
+@@ -15606,7 +15606,8 @@
              "operationRunChangedDescription": "選擇中止後，操作已變更。請檢查目前狀態後再試一次。",
              "operationRunUnknown": "無法判斷哪一次執行已暫停，因此這裡無法中止。請重新整理原始碼控制，或在終端機中中止。",
              "commitsSection": "提交",
@@ -987,10 +987,10 @@ index b2ac7a6cb..0c4cb1d92 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index d684c2b95..d2d130903 100644
+index 18dfe5d032..db1dca126e 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -14964,7 +14964,8 @@
+@@ -14943,7 +14943,8 @@
              "operationRunChangedDescription": "选择中止后，操作已更改。请检查当前状态后重试。",
              "operationRunUnknown": "无法判断哪一次运行已暂停，因此这里无法中止。请刷新源代码管理，或在终端中中止。",
              "commitsSection": "提交",
@@ -1000,6 +1000,7 @@ index d684c2b95..d2d130903 100644
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "无法启动选定的代理",
+
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 9 Dec 2026 06:29:00 +0000
@@ -1022,7 +1023,7 @@ page, and the section still reads only while it is open and on screen.
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
-index 060dd5b86..5c1e87aca 100644
+index 060dd5b860..5c1e87acae 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
 @@ -35,6 +35,7 @@ export function useSourceControlFileListing({
@@ -1108,7 +1109,7 @@ index 060dd5b86..5c1e87aca 100644
      refreshGitHistoryRef,
      resolveSplitTargetGroupId,
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
-index 554a8bd7c..c47196fac 100644
+index 554a8bd7c9..c47196fac9 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 @@ -219,9 +219,9 @@ export function SourceControlCommitsSection({
@@ -1124,7 +1125,7 @@ index 554a8bd7c..c47196fac 100644
      setCommitsSectionOnScreen,
      toggleSection
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
-index 0b9fd5b60..c6eb6b680 100644
+index 0b9fd5b606..c6eb6b6805 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 @@ -74,11 +74,10 @@ export function useSourceControlPanelFoundation() {
@@ -1145,7 +1146,7 @@ index 0b9fd5b60..c6eb6b680 100644
      remoteActionError,
 diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
 new file mode 100644
-index 000000000..db1da17e3
+index 0000000000..db1da17e3d
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
 @@ -0,0 +1,41 @@
@@ -1191,7 +1192,7 @@ index 000000000..db1da17e3
 +  })
 +})
 diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
-index 1aa70aeba..7f56f6921 100644
+index 1aa70aeba2..7f56f6921b 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
 @@ -53,6 +53,7 @@ export function Probe(props: {
@@ -1213,7 +1214,7 @@ index 1aa70aeba..7f56f6921 100644
    return null
  }
 diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts b/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
-index 22e2b3ad6..1b5af9fc4 100644
+index 22e2b3ad68..1b5af9fc40 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
 @@ -49,7 +49,8 @@ export function useSourceControlGitHistory({
@@ -1303,7 +1304,7 @@ Open all changes. The commit shown there keeps its highlight.
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
-index 4bd0c8c07..babbcb50a 100644
+index 4bd0c8c070..babbcb50a4 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
 @@ -16,8 +16,8 @@ export function SectionHeader({
@@ -1319,7 +1320,7 @@ index 4bd0c8c07..babbcb50a 100644
    conflictCount?: number
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx
 new file mode 100644
-index 000000000..d38820244
+index 0000000000..d38820244c
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx
 @@ -0,0 +1,73 @@
@@ -1398,7 +1399,7 @@ index 000000000..d38820244
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
 new file mode 100644
-index 000000000..0719677cf
+index 0000000000..0719677cfd
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
 @@ -0,0 +1,302 @@
@@ -1705,7 +1706,7 @@ index 000000000..0719677cf
 +  )
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
-index c47196fac..626983ab6 100644
+index c47196fac9..626983ab6b 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 @@ -1,27 +1,15 @@
@@ -1926,10 +1927,10 @@ index c47196fac..626983ab6 100644
              )
            })}
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index d2ee55921..4d4a4d5fa 100644
+index 298c57405b..4de660fe90 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -15813,8 +15813,15 @@
+@@ -15824,8 +15824,15 @@
              "operationRunChangedDescription": "Der Vorgang hat sich geändert, nachdem „Abbrechen“ gewählt wurde. Prüfe den aktuellen Stand und versuche es erneut.",
              "operationRunUnknown": "Es ist nicht erkennbar, welcher Lauf angehalten ist, daher ist „Abbrechen“ hier deaktiviert. Aktualisiere die Quellcodeverwaltung oder brich ihn im Terminal ab.",
              "commitsSection": "Commits",
@@ -1948,10 +1949,10 @@ index d2ee55921..4d4a4d5fa 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 947fec3e0..868540cfe 100644
+index e444f4053b..4e010f9ed0 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -16614,8 +16614,15 @@
+@@ -16669,8 +16669,15 @@
              "operationRunChangedDescription": "The operation changed after Abort was chosen. Check its current state and try again.",
              "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
              "commitsSection": "Commits",
@@ -1970,10 +1971,10 @@ index 947fec3e0..868540cfe 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 0dc891f74..439aa6a56 100644
+index ca8c40fa48..f4a9f997ec 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -15252,8 +15252,15 @@
+@@ -15275,8 +15275,15 @@
              "operationRunChangedDescription": "La operación cambió después de elegir Abortar. Revisa su estado actual e inténtalo de nuevo.",
              "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal.",
              "commitsSection": "Commits",
@@ -1992,10 +1993,10 @@ index 0dc891f74..439aa6a56 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 941eccd62..a4e7f7189 100644
+index c774c3ba2c..105a2e28cb 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -15659,8 +15659,15 @@
+@@ -15687,8 +15687,15 @@
              "operationRunChangedDescription": "L'opération a changé après le choix d'Abandonner. Vérifiez son état actuel et réessayez.",
              "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal.",
              "commitsSection": "Commits",
@@ -2014,10 +2015,10 @@ index 941eccd62..a4e7f7189 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index 8bba956ce..e6c2e89e4 100644
+index cdda09177a..4827cf9cf6 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -14893,8 +14893,15 @@
+@@ -14917,8 +14917,15 @@
              "operationRunChangedDescription": "中止を選んだ後に操作が変わりました。現在の状態を確認して、もう一度お試しください。",
              "operationRunUnknown": "どの実行が一時停止中か判別できないため、ここでは中止できません。ソース管理を更新するか、ターミナルで中止してください。",
              "commitsSection": "コミット",
@@ -2036,10 +2037,10 @@ index 8bba956ce..e6c2e89e4 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index 89aad881b..75a239477 100644
+index bcc4f0ac97..67779560f7 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -15025,8 +15025,15 @@
+@@ -15049,8 +15049,15 @@
              "operationRunChangedDescription": "중단을 선택한 후 작업이 바뀌었습니다. 현재 상태를 확인하고 다시 시도하세요.",
              "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로 고치거나 터미널에서 중단하세요.",
              "commitsSection": "커밋",
@@ -2058,10 +2059,10 @@ index 89aad881b..75a239477 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 2cf54b117..2fdaddd91 100644
+index f5f905d8f3..e6202bd6d8 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -11972,8 +11972,15 @@
+@@ -11986,8 +11986,15 @@
              "operationRunChangedDescription": "A operação mudou depois que Abortar foi escolhido. Verifique o estado atual e tente novamente.",
              "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal.",
              "commitsSection": "Commits",
@@ -2080,10 +2081,10 @@ index 2cf54b117..2fdaddd91 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 66f770f7d..45e8bab69 100644
+index 35e41df8df..1f31133752 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -16737,8 +16737,15 @@
+@@ -16703,8 +16703,15 @@
              "operationRunChangedDescription": "Операция изменилась после выбора «Прервать». Проверьте её текущее состояние и попробуйте снова.",
              "operationRunUnknown": "Не удаётся определить, какой запуск приостановлен, поэтому «Прервать» здесь недоступно. Обновите систему управления версиями или прервите его в терминале.",
              "commitsSection": "Коммиты",
@@ -2102,10 +2103,10 @@ index 66f770f7d..45e8bab69 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 375580983..d470fcf17 100644
+index 2529d793c2..6dc05e39d7 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -15822,8 +15822,15 @@
+@@ -15833,8 +15833,15 @@
              "operationRunChangedDescription": "İptal seçildikten sonra işlem değişti. Güncel durumunu kontrol edip tekrar deneyin.",
              "operationRunUnknown": "Hangi çalıştırmanın duraklatıldığı anlaşılamıyor, bu yüzden İptal burada kapalı. Kaynak Denetimi’ni yenileyin veya bir terminalde iptal edin.",
              "commitsSection": "Commit'ler",
@@ -2124,10 +2125,10 @@ index 375580983..d470fcf17 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index 0c4cb1d92..1934afa8c 100644
+index 41995c7d63..e77e7d5f94 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -15638,8 +15638,15 @@
+@@ -15606,8 +15606,15 @@
              "operationRunChangedDescription": "選擇中止後，操作已變更。請檢查目前狀態後再試一次。",
              "operationRunUnknown": "無法判斷哪一次執行已暫停，因此這裡無法中止。請重新整理原始碼控制，或在終端機中中止。",
              "commitsSection": "提交",
@@ -2146,10 +2147,10 @@ index 0c4cb1d92..1934afa8c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index d2d130903..d6cb1ecc8 100644
+index db1dca126e..2390b74803 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -14964,8 +14964,15 @@
+@@ -14943,8 +14943,15 @@
              "operationRunChangedDescription": "选择中止后，操作已更改。请检查当前状态后重试。",
              "operationRunUnknown": "无法判断哪一次运行已暂停，因此这里无法中止。请刷新源代码管理，或在终端中中止。",
              "commitsSection": "提交",
