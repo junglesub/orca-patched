@@ -1301,7 +1301,7 @@ index 000000000..7ce93cfdd
 +  )
 +}
 diff --git a/src/shared/settings/global-settings-base.ts b/src/shared/settings/global-settings-base.ts
-index 0bdb21e62..1ac5e16b7 100644
+index 2b46f242b..c7db5c707 100644
 --- a/src/shared/settings/global-settings-base.ts
 +++ b/src/shared/settings/global-settings-base.ts
 @@ -37,6 +37,7 @@ import type { SshRemoteControlSettings } from '../remote-runtime/ssh/ssh-remote-
@@ -1312,14 +1312,14 @@ index 0bdb21e62..1ac5e16b7 100644
  import type { WorkspaceBoardRolloutSettings } from './workspace-board-availability'
  import type { WorkspaceCleanupPolicySettings } from '../workspace-cleanup/workspace-cleanup-policy'
  import type { PRAutoRefreshSettings } from '../source-control/hosted-review/review-refresh-policy'
-@@ -110,6 +111,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
+@@ -112,6 +113,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
+   ManagedAccountNameSettings &
+   NewTabMenuSettings &
    UiLanguageSettings &
++  OrcaPatchedSettings &
    ChatDeleteSettings &
    FloatingWorkspaceRolloutSettings &
-+  OrcaPatchedSettings &
    WorkspaceBoardRolloutSettings &
-   WslDriveLegacyGitSetting & {
-     /** On by default: compact a long idle Claude chat before its prompt cache expires. */
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
 new file mode 100644
 index 000000000..2126fa13a
