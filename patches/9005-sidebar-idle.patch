@@ -47,8 +47,9 @@ default, also puts to sleep a worktree that goes idle on its own, once
 per stay in Idle; worktrees moved by hand stay awake.
 orcaPatchedHideMatchingBranch, on by default, hides a classic card's
 branch line when the branch is the same as the card's name, such as
-main on main; the card's link and port icons then move up to the title
-row instead of sitting alone on a line.
+main on main. A classic card with no branch line, hidden this way or
+not yet known, keeps its link and port icons on the title row instead
+of leaving them alone on a second line.
 
 Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
@@ -57,7 +58,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../surface/WorktreeCardStatusSlot.tsx        |  23 +-
  .../template/build-workspace-card-facts.ts    |   3 +-
  .../template/default-workspace-card.json      |  10 +-
- ...efault-workspace-card.orca-patched.test.ts |  87 +++++
+ ...efault-workspace-card.orca-patched.test.ts |  90 +++++
  .../sidebar/worktree-list/drag/groups.ts      |   1 +
  .../worktree-list/drag/worktree-drag-units.ts |   2 +
  .../worktree-list/listing/WorktreeList.tsx    |   4 +
@@ -85,7 +86,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  src/shared/sidebar-list/orca-patched/idle.ts  | 197 +++++++++++
  src/shared/sidebar-list/row-types.ts          |  14 +
  .../workspace-cards/workspace-card-facts.ts   |   2 +
- 33 files changed, 1997 insertions(+), 54 deletions(-)
+ 33 files changed, 2000 insertions(+), 54 deletions(-)
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.orca-patched.test.ts
  create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
  create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx
@@ -361,7 +362,7 @@ index aff834bc33..b78649195f 100644
      env: { projectGroups: card.hasProjectGroups }
    }
 diff --git a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
-index ac74265aca..2ac041a63f 100644
+index ac74265aca..17a5b99ee3 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 +++ b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 @@ -16,7 +16,8 @@
@@ -379,7 +380,7 @@ index ac74265aca..2ac041a63f 100644
      "line2Present": "vars.line2Lead || vars.hostBadge",
      "metaLead": "vars.hostBadge || vars.folderInMeta || vars.branch || (vars.v1 && vars.identityInMeta) || vars.detachedInMeta || vars.conflict || git.cacheTimerActive",
 -    "metaIndicators": "vars.metaRow && vars.indicators && (vars.v2 ? vars.line2Present : vars.classic || vars.metaLead)",
-+    "metaIndicators": "vars.metaRow && vars.indicators && (vars.v2 ? vars.line2Present : (vars.classic && !vars.orcaPatchedBranchHidden) || vars.metaLead)",
++    "metaIndicators": "vars.metaRow && vars.indicators && (vars.v2 ? vars.line2Present : vars.metaLead)",
      "titleIndicators": "vars.indicators && !vars.metaIndicators",
      "hasMetaRow": "vars.metaRow ? (vars.v2 ? vars.line2Present : vars.metaLead || vars.metaIndicators) : vars.conflict || git.cacheTimerActive",
      "metaRowTrailing": "vars.v2 && vars.hasMetaRow",
@@ -397,10 +398,10 @@ index ac74265aca..2ac041a63f 100644
                      },
 diff --git a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.orca-patched.test.ts b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.orca-patched.test.ts
 new file mode 100644
-index 0000000000..0df9faa4fa
+index 0000000000..c19662cdeb
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.orca-patched.test.ts
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,90 @@
 +import React from 'react'
 +import { describe, expect, it } from 'vitest'
 +import type { CardTemplateNode } from '../../../../../../shared/workspace-cards/card-template-schema'
@@ -466,10 +467,13 @@ index 0000000000..0df9faa4fa
 +const inMetaRow = (entry: { ancestors: Drawn[] }): boolean =>
 +  entry.ancestors.some((node) => node.props.marker === 'meta-row')
 +
-+describe('Orca Patched: hidden matching branch', () => {
-+  // A hidden branch line must not leave the indicators alone on a line of their own.
-+  it('moves the indicators up to the title row when the branch line is hidden', () => {
-+    const drawn = drawClassic('feat/x', true)
++describe('Orca Patched: no branch line', () => {
++  // An empty branch line must not leave the indicators alone on a line of their own.
++  it.each([
++    ['hidden as the same as the name', 'feat/x'],
++    ['not known', '']
++  ])('moves the indicators up to the title row when the branch is %s', (_label, branch) => {
++    const drawn = drawClassic(branch, true)
 +    const indicators = drawn.filter(({ node }) => node.el === 'Indicators')
 +    expect(indicators).toHaveLength(1)
 +    expect(inMetaRow(indicators[0])).toBe(false)
