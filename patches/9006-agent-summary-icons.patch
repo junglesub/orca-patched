@@ -20,7 +20,7 @@ is left out when not even one icon fits.
 
 Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- .../orca-patched/OrcaPatchedSettings.tsx      |  19 ++-
+ .../orca-patched/OrcaPatchedSettings.tsx      |  26 ++-
  .../orca-patched/OrcaPatchedSummaryIcons.tsx  |  77 +++++++++
  .../orca-patched/open-terminal-count.ts       |  43 +++++
  .../orca-patched/summary-icon-plan.test.ts    |  95 +++++++++++
@@ -28,17 +28,17 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../worktree-card-agent-keyed-summary.tsx     |   3 +
  .../activity/worktree-card-compact-agents.tsx |  50 +-----
  .../settings/orca-patched-settings-types.ts   |   2 +
- 8 files changed, 398 insertions(+), 43 deletions(-)
+ 8 files changed, 405 insertions(+), 43 deletions(-)
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
 
 diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-index c228e936..371351bb 100644
+index 5aeea32b..10d24b5f 100644
 --- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 +++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-@@ -67,13 +67,20 @@ const MATCHING_BRANCH: SettingsSearchEntry = {
+@@ -74,13 +74,27 @@ const MATCHING_BRANCH: SettingsSearchEntry = {
    keywords: ['patched', 'orca patched', 'branch', 'name', 'title', 'card', 'duplicate', 'sidebar']
  }
  
@@ -55,20 +55,27 @@ index c228e936..371351bb 100644
  }))
  
  export function getOrcaPatchedSettingsSearchEntries(): SettingsSearchEntry[] {
--  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, MATCHING_BRANCH]
-+  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, MATCHING_BRANCH, SUMMARY_TERMINALS]
+-  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, IDLE_AUTO_SLEEP, MATCHING_BRANCH]
++  return [
++    FIXED_SECTIONS,
++    IDLE_PROJECTS,
++    IDLE_WORKTREES,
++    IDLE_AUTO_SLEEP,
++    MATCHING_BRANCH,
++    SUMMARY_TERMINALS
++  ]
  }
  
  function PatchedLabel({ title }: { title: string }): React.JSX.Element {
-@@ -100,6 +107,7 @@ export function OrcaPatchedSettingsSection({
-   const fixedSections = settings.orcaPatchedSourceControlFixedSections === true
+@@ -108,6 +122,7 @@ export function OrcaPatchedSettingsSection({
    const { projectDays, worktreeDays } = getOrcaPatchedIdleDays(settings)
+   const idleAutoSleep = settings.orcaPatchedIdleAutoSleep === true
    const hideMatchingBranch = settings.orcaPatchedHideMatchingBranch !== false
 +  const summaryTerminals = settings.orcaPatchedAgentSummaryTerminals !== false
    return (
      <SettingsGroup title="Orca Patched">
        <SearchableSetting {...FIXED_SECTIONS}>
-@@ -155,6 +163,15 @@ export function OrcaPatchedSettingsSection({
+@@ -172,6 +187,15 @@ export function OrcaPatchedSettingsSection({
            onChange={() => updateSettings({ orcaPatchedHideMatchingBranch: !hideMatchingBranch })}
          />
        </SearchableSetting>
@@ -603,11 +610,11 @@ index d7f36bb9..6e14de70 100644
        <ChevronDown
          className={cn(
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
-index b11a2539..4bd57015 100644
+index 162df2ef..d11440a8 100644
 --- a/src/shared/settings/orca-patched-settings-types.ts
 +++ b/src/shared/settings/orca-patched-settings-types.ts
-@@ -22,6 +22,8 @@ export type OrcaPatchedSettings = {
-   orcaPatchedIdleRecords?: OrcaPatchedIdleRecords
+@@ -24,6 +24,8 @@ export type OrcaPatchedSettings = {
+   orcaPatchedIdleAutoSleep?: boolean
    /** Classic cards hide the branch line when it repeats the card's title. Absent means on. */
    orcaPatchedHideMatchingBranch?: boolean
 +  /** The collapsed agent summary on a card also shows the open terminals. Absent means on. */
