@@ -22,40 +22,57 @@ the live terminal panes that host no agent. It grows the same way and
 is left out when not even one icon fits. Opened, the summary reads
 "3 agents · 2 terminals" and lists those terminals under the agents,
 one row per tab with its title and a pane count; a row opens its tab
-and focuses a shell pane in it.
+and focuses a shell pane in it. A card with one agent and open
+terminals gets the summary too, so the terminals show there as well.
+
+A second fork setting, orcaPatchedAgentOrderByTab (off by default),
+lists a card's agents in the order of their tabs in the tab bar, so
+dragging a tab moves its agents; agents in one tab keep the order they
+started in. The terminal rows follow the same order.
 
 Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- .../orca-patched/OrcaPatchedSettings.tsx      |  26 ++-
- .../activity/WorktreeCardAgents.tsx           |   2 +
+ .../orca-patched/OrcaPatchedSettings.tsx      |  44 ++++-
+ .../activity/WorktreeCardAgents.tsx           |  13 +-
  .../orca-patched/OrcaPatchedSummaryIcons.tsx  |  77 +++++++++
- .../orca-patched/OrcaPatchedTerminalRows.tsx  | 101 ++++++++++++
+ .../orca-patched/OrcaPatchedTerminalRows.tsx  | 107 ++++++++++++
+ .../orca-patched/agent-tab-order.test.ts      |  31 ++++
+ .../activity/orca-patched/agent-tab-order.ts  |  86 ++++++++++
  .../orca-patched/open-terminal-count.ts       |  93 +++++++++++
  .../orca-patched/summary-icon-plan.test.ts    | 106 ++++++++++++
  .../orca-patched/summary-icon-plan.ts         | 152 ++++++++++++++++++
  .../worktree-card-agent-keyed-summary.tsx     |   8 +
  .../activity/worktree-card-compact-agents.tsx |  53 ++----
- .../settings/orca-patched-settings-types.ts   |   2 +
- 10 files changed, 576 insertions(+), 44 deletions(-)
+ .../settings/orca-patched-settings-types.ts   |   4 +
+ 12 files changed, 727 insertions(+), 47 deletions(-)
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedTerminalRows.tsx
+ create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/agent-tab-order.test.ts
+ create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/agent-tab-order.ts
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
 
 diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-index 5aeea32ba9..10d24b5fd1 100644
+index 5aeea32ba9..b8fdf54145 100644
 --- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 +++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-@@ -74,13 +74,27 @@ const MATCHING_BRANCH: SettingsSearchEntry = {
+@@ -74,13 +74,35 @@ const MATCHING_BRANCH: SettingsSearchEntry = {
    keywords: ['patched', 'orca patched', 'branch', 'name', 'title', 'card', 'duplicate', 'sidebar']
  }
  
 +const SUMMARY_TERMINALS: SettingsSearchEntry = {
 +  title: 'Show open terminals in the agent summary',
 +  description:
-+    'The collapsed agent summary on a card also shows its open terminals. With room to spare it shows every agent, duplicates included.',
++    'The collapsed agent summary on a card also shows its open terminals, and opening it lists them under the agents. A card with one agent and open terminals gets the summary too. With room to spare it shows every agent, duplicates included.',
 +  keywords: ['patched', 'orca patched', 'terminal', 'agents', 'summary', 'icons', 'card', 'sidebar']
++}
++
++const AGENT_TAB_ORDER: SettingsSearchEntry = {
++  title: 'Order agents by tab',
++  description:
++    'A card lists its agents in the order of their tabs, so dragging a tab moves its agents too. Agents in one tab keep the order they started in. Off, agents are listed in the order they started.',
++  keywords: ['patched', 'orca patched', 'order', 'sort', 'tab', 'agents', 'card', 'sidebar']
 +}
 +
  const DAY_OPTIONS = ORCA_PATCHED_IDLE_DAY_CHOICES.map((value) => ({
@@ -71,20 +88,22 @@ index 5aeea32ba9..10d24b5fd1 100644
 +    IDLE_WORKTREES,
 +    IDLE_AUTO_SLEEP,
 +    MATCHING_BRANCH,
-+    SUMMARY_TERMINALS
++    SUMMARY_TERMINALS,
++    AGENT_TAB_ORDER
 +  ]
  }
  
  function PatchedLabel({ title }: { title: string }): React.JSX.Element {
-@@ -108,6 +122,7 @@ export function OrcaPatchedSettingsSection({
+@@ -108,6 +130,8 @@ export function OrcaPatchedSettingsSection({
    const { projectDays, worktreeDays } = getOrcaPatchedIdleDays(settings)
    const idleAutoSleep = settings.orcaPatchedIdleAutoSleep === true
    const hideMatchingBranch = settings.orcaPatchedHideMatchingBranch !== false
 +  const summaryTerminals = settings.orcaPatchedAgentSummaryTerminals !== false
++  const agentTabOrder = settings.orcaPatchedAgentOrderByTab === true
    return (
      <SettingsGroup title="Orca Patched">
        <SearchableSetting {...FIXED_SECTIONS}>
-@@ -172,6 +187,15 @@ export function OrcaPatchedSettingsSection({
+@@ -172,6 +196,24 @@ export function OrcaPatchedSettingsSection({
            onChange={() => updateSettings({ orcaPatchedHideMatchingBranch: !hideMatchingBranch })}
          />
        </SearchableSetting>
@@ -97,22 +116,62 @@ index 5aeea32ba9..10d24b5fd1 100644
 +          onChange={() => updateSettings({ orcaPatchedAgentSummaryTerminals: !summaryTerminals })}
 +        />
 +      </SearchableSetting>
++      <SearchableSetting {...AGENT_TAB_ORDER}>
++        <SettingsSwitchRow
++          label={<PatchedLabel title={AGENT_TAB_ORDER.title} />}
++          ariaLabel={AGENT_TAB_ORDER.title}
++          description={AGENT_TAB_ORDER.description}
++          checked={agentTabOrder}
++          onChange={() => updateSettings({ orcaPatchedAgentOrderByTab: !agentTabOrder })}
++        />
++      </SearchableSetting>
      </SettingsGroup>
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
-index e39d138eb7..146de8d208 100644
+index e39d138eb7..ff6f2df036 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
-@@ -12,6 +12,7 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
+@@ -12,6 +12,9 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
  import { cn } from '@/lib/class-names'
  import { useFocusedAgentPaneKey } from './focused-agent-row-highlight'
  import { CompactAgentExpansion } from './worktree-card-compact-agents'
 +import { OrcaPatchedTerminalRows } from './orca-patched/OrcaPatchedTerminalRows'
++import { useOrcaPatchedAgentRoots } from './orca-patched/agent-tab-order'
++import { useOrcaPatchedOpenTerminals } from './orca-patched/open-terminal-count'
  import { CompactAgentRow } from './worktree-card-compact-agent-row'
  import { revealCompactAgentCard } from '../../worktree-list/navigation/worktree-sidebar-reveal'
  import { useWorktreeAgentExpansionState } from './worktree-card-agents-expansion-state'
-@@ -200,6 +201,7 @@ function WorktreeCardAgentsBody({
+@@ -46,14 +49,15 @@ export default React.memo(function WorktreeCardAgents({
+     `roots\0${worktreeId}`,
+     useCallback((p) => p.display.roots(worktreeId), [worktreeId])
+   )
+-  const roots = useHostRootKeys(worktreeId, executionHostId, allRoots)
++  const hostRoots = useHostRootKeys(worktreeId, executionHostId, allRoots)
++  const roots = useOrcaPatchedAgentRoots(worktreeId, hostRoots)
+   return roots.length ? (
+     <WorktreeCardAgentsGate
+       worktreeId={worktreeId}
+       executionHostId={executionHostId}
+       newCardStyle={newCardStyle}
+       roots={roots}
+-      hostFiltered={roots !== allRoots}
++      hostFiltered={hostRoots !== allRoots}
+       className={className}
+     />
+   ) : null
+@@ -166,7 +170,9 @@ function WorktreeCardAgentsBody({
+       now
+     ]
+   )
+-  const summary = !newCardStyle && compact && roots.length > 1 && !targets
++  // Orca Patched: one agent with open terminals also folds into the summary.
++  const orcaPatchedTerminals = useOrcaPatchedOpenTerminals(worktreeId).length > 0
++  const summary = !newCardStyle && compact && (roots.length > 1 || orcaPatchedTerminals) && !targets
+   return (
+     <div
+       ref={rootRef}
+@@ -200,6 +206,7 @@ function WorktreeCardAgentsBody({
                timerActive={expansion.compactRootListExpanded}
                root
              />
@@ -205,10 +264,10 @@ index 0000000000..782db85cf1
 +}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedTerminalRows.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedTerminalRows.tsx
 new file mode 100644
-index 0000000000..2062b14681
+index 0000000000..d1367c2be9
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedTerminalRows.tsx
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,107 @@
 +import React, { useCallback } from 'react'
 +import { SquareTerminal } from 'lucide-react'
 +import { cn } from '@/lib/class-names'
@@ -216,6 +275,7 @@ index 0000000000..2062b14681
 +import { activateTabAndFocusPane } from '@/lib/workspace/tabs/activate-tab-and-focus-pane'
 +import { activateTerminalTabOnOwner } from '@/lib/workspace/tabs/terminal-tab-owner-activation'
 +import { useOrcaPatchedOpenTerminals, type OrcaPatchedOpenTerminal } from './open-terminal-count'
++import { orderOrcaPatchedByTab, useOrcaPatchedTabOrder } from './agent-tab-order'
 +
 +/** Open a terminal tab from its row the way an agent row opens its pane. */
 +function openTerminal(worktreeId: string, terminal: OrcaPatchedOpenTerminal): void {
@@ -290,7 +350,12 @@ index 0000000000..2062b14681
 +}: {
 +  worktreeId: string
 +}): React.JSX.Element | null {
-+  const terminals = useOrcaPatchedOpenTerminals(worktreeId)
++  const tabOrder = useOrcaPatchedTabOrder(worktreeId)
++  const terminals = orderOrcaPatchedByTab(
++    useOrcaPatchedOpenTerminals(worktreeId),
++    tabOrder,
++    (terminal) => terminal.tabId
++  )
 +  if (terminals.length === 0) {
 +    return null
 +  }
@@ -309,6 +374,135 @@ index 0000000000..2062b14681
 +  return terminalCount > 0
 +    ? `${agentsLabel} · ${terminalCount} ${terminalCount === 1 ? 'terminal' : 'terminals'}`
 +    : agentsLabel
++}
+diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/agent-tab-order.test.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/agent-tab-order.test.ts
+new file mode 100644
+index 0000000000..1b52b15c53
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/agent-tab-order.test.ts
+@@ -0,0 +1,31 @@
++import { describe, expect, it } from 'vitest'
++import { orcaPatchedTabOrder, orderOrcaPatchedByTab } from './agent-tab-order'
++
++const tabOf = (key: string): string => key.split(':')[0]
++
++describe('orcaPatchedTabOrder', () => {
++  it('walks the groups in order and names a tab by its id and its terminal id', () => {
++    const groups = [{ tabOrder: ['u2', 'u1'] }, { tabOrder: ['u3'] }]
++    const tabs = [
++      { id: 'u1', entityId: 't1' },
++      { id: 'u2', entityId: 't2' },
++      { id: 'u3', entityId: 'u3' }
++    ]
++    expect(orcaPatchedTabOrder(groups, tabs)).toEqual(['u2', 't2', 'u1', 't1', 'u3'])
++    expect(orcaPatchedTabOrder(undefined, tabs)).toEqual([])
++  })
++})
++
++describe('orderOrcaPatchedByTab', () => {
++  it('sorts by tab and keeps the start order inside a tab and for unknown tabs', () => {
++    // Start order: a1 (tab a), b1 (tab b), x1 (no tab), a2 (tab a).
++    const roots = ['a:1', 'b:1', 'x:1', 'a:2']
++    expect(orderOrcaPatchedByTab(roots, ['b', 'a'], tabOf)).toEqual(['b:1', 'a:1', 'a:2', 'x:1'])
++  })
++
++  it('returns the same array when nothing moves or there is no tab order', () => {
++    const roots = ['a:1', 'b:1']
++    expect(orderOrcaPatchedByTab(roots, ['a', 'b'], tabOf)).toBe(roots)
++    expect(orderOrcaPatchedByTab(roots, [], tabOf)).toBe(roots)
++  })
++})
+diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/agent-tab-order.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/agent-tab-order.ts
+new file mode 100644
+index 0000000000..5c010e2915
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/agent-tab-order.ts
+@@ -0,0 +1,86 @@
++import { useCallback, useMemo } from 'react'
++import { useAppStateValue } from '@/store/retained-views/app-state-view'
++
++type GroupLike = { tabOrder: readonly string[] }
++type UnifiedTabLike = { id: string; entityId: string }
++
++/**
++ * Tab ids of a worktree in the order its tab bar shows them, group by group. A terminal tab is
++ * listed under both its tab id and its terminal id, since agent pane keys use the terminal id.
++ */
++export function orcaPatchedTabOrder(
++  groups: readonly GroupLike[] | undefined,
++  tabs: readonly UnifiedTabLike[] | undefined
++): string[] {
++  const entityById = new Map((tabs ?? []).map((tab) => [tab.id, tab.entityId]))
++  const order: string[] = []
++  for (const group of groups ?? []) {
++    for (const id of group.tabOrder) {
++      order.push(id)
++      const entityId = entityById.get(id)
++      if (entityId && entityId !== id) {
++        order.push(entityId)
++      }
++    }
++  }
++  return order
++}
++
++const tabIdOf = (paneKey: string): string => {
++  const separator = paneKey.indexOf(':')
++  return separator > 0 ? paneKey.slice(0, separator) : paneKey
++}
++
++/**
++ * Pane keys sorted by their tab's place in the tab bar. Keys in one tab, or in a tab the bar does
++ * not show, keep the order they came in. Returns the same array when nothing moves.
++ */
++export function orderOrcaPatchedByTab<T>(
++  items: readonly T[],
++  tabOrder: readonly string[],
++  tabIdOfItem: (item: T) => string
++): readonly T[] {
++  if (items.length < 2 || tabOrder.length === 0) {
++    return items
++  }
++  const position = new Map<string, number>()
++  tabOrder.forEach((id, index) => {
++    if (!position.has(id)) {
++      position.set(id, index)
++    }
++  })
++  const rank = (item: T): number => position.get(tabIdOfItem(item)) ?? Number.POSITIVE_INFINITY
++  const sorted = items
++    .map((item, index) => ({ item, index, rank: rank(item) }))
++    .sort((a, b) => a.rank - b.rank || a.index - b.index)
++    .map(({ item }) => item)
++  return sorted.every((item, index) => item === items[index]) ? items : sorted
++}
++
++/** A worktree's tab bar order, or none when the setting is off. */
++export function useOrcaPatchedTabOrder(worktreeId: string): readonly string[] {
++  const enabled = useAppStateValue((s) => s.settings?.orcaPatchedAgentOrderByTab === true)
++  // A joined string keeps the selector's result stable between unrelated store updates.
++  const key = useAppStateValue(
++    useCallback(
++      (s) =>
++        enabled
++          ? orcaPatchedTabOrder(
++              s.groupsByWorktree[worktreeId],
++              s.unifiedTabsByWorktree[worktreeId]
++            ).join('\n')
++          : '',
++      [enabled, worktreeId]
++    )
++  )
++  return useMemo(() => (key ? key.split('\n') : []), [key])
++}
++
++/** Orca Patched: a card's root agents in tab bar order when the setting is on. */
++export function useOrcaPatchedAgentRoots(
++  worktreeId: string,
++  roots: readonly string[]
++): readonly string[] {
++  const tabOrder = useOrcaPatchedTabOrder(worktreeId)
++  return useMemo(() => orderOrcaPatchedByTab(roots, tabOrder, tabIdOf), [roots, tabOrder])
 +}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
 new file mode 100644
@@ -817,15 +1011,17 @@ index d7f36bb951..36d2ea29ca 100644
        <ChevronDown
          className={cn(
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
-index 162df2ef87..d11440a895 100644
+index 162df2ef87..735f54ffb5 100644
 --- a/src/shared/settings/orca-patched-settings-types.ts
 +++ b/src/shared/settings/orca-patched-settings-types.ts
-@@ -24,6 +24,8 @@ export type OrcaPatchedSettings = {
+@@ -24,6 +24,10 @@ export type OrcaPatchedSettings = {
    orcaPatchedIdleAutoSleep?: boolean
    /** Classic cards hide the branch line when it repeats the card's title. Absent means on. */
    orcaPatchedHideMatchingBranch?: boolean
 +  /** The collapsed agent summary on a card also shows the open terminals. Absent means on. */
 +  orcaPatchedAgentSummaryTerminals?: boolean
++  /** A card lists its agents in the order of their tabs, not the order they started. Absent means off. */
++  orcaPatchedAgentOrderByTab?: boolean
  }
  
  /** When the user moved something to Idle by hand, and when they last took it out. */
