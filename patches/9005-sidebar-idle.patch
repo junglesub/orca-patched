@@ -68,7 +68,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../orca-patched/idle-auto-sleep.test.ts      |  56 +++
  .../orca-patched/idle-auto-sleep.ts           |  63 ++++
  .../worktree-list/orca-patched/idle-motion.ts |  65 ++++
- .../worktree-list/orca-patched/idle-state.ts  | 284 +++++++++++++++
+ .../worktree-list/orca-patched/idle-state.ts  | 283 +++++++++++++++
  .../worktree-list/orca-patched/idle.css       |  31 ++
  ...ebar-list-golden-serialize.test-fixture.ts |   7 +
  .../sidebar-list-parity.test-fixture.ts       |   2 +
@@ -83,7 +83,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  src/shared/sidebar-list/orca-patched/idle.ts  | 197 +++++++++++
  src/shared/sidebar-list/row-types.ts          |  14 +
  .../workspace-cards/workspace-card-facts.ts   |   2 +
- 32 files changed, 1905 insertions(+), 52 deletions(-)
+ 32 files changed, 1904 insertions(+), 52 deletions(-)
  create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
  create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx
  create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleStatusIcon.tsx
@@ -1080,10 +1080,10 @@ index 00000000..585dd303
 +}
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts
 new file mode 100644
-index 00000000..2b2a8ab3
+index 00000000..17ded268
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts
-@@ -0,0 +1,284 @@
+@@ -0,0 +1,283 @@
 +// Orca Patched: the desktop's idle projects and worktrees, read from the store, and the actions that
 +// move something to Idle by hand or take it out.
 +import { useEffect, useMemo, useState } from 'react'
@@ -1238,10 +1238,9 @@ index 00000000..2b2a8ab3
 +  )
 +  if (saved && ids.length > 0) {
 +    const noun = kind === 'projects' ? 'projects' : 'worktrees'
-+    toast('Moved to Idle', {
-+      description: names.length === 1 ? names[0] : `${ids.length} ${noun}`,
-+      // Long enough to find Undo after noticing the row is gone.
-+      duration: 8000,
++    const what = names.length === 1 ? names[0] : `${ids.length} ${noun}`
++    // One line with Undo beside it, like upstream's "Cleared N completed agents".
++    toast(`Moved ${what} to Idle`, {
 +      action: {
 +        label: 'Undo',
 +        onClick: () =>
