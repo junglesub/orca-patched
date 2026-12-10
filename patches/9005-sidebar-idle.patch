@@ -1,0 +1,1564 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 02:49:01 +0000
+Subject: [PATCH] feat(orca-patched): fold idle projects and worktrees into
+ Idle rows
+
+Workspaces nobody has touched for a while stay in the sidebar and make
+it hard to read. Each sidebar section now ends with a folded Idle row
+that collects them, and nothing else about the list changes.
+
+A project is idle when neither it nor any of its worktrees has seen
+activity for 14 days; a worktree, after 7 days. Activity means the
+stamps the host already keeps (agent events, terminal start, bell), the
+creation time, or opening the item. Pinned, unread, working and
+needs-you items never go idle, and the active worktree stays put.
+
+Idle projects gather behind "Idle projects" at the bottom of their
+project group, or at the bottom of the list without groups. Idle
+worktrees gather behind "Idle" at the bottom of their section, a project
+section when grouping by project, or one row at the bottom of the list
+without grouping. A worktree keeps its nested children with it, and a
+family only folds when all of it is idle.
+
+Idle is worked out from activity, not stored, so new activity or
+opening an item brings it back right away. Move to Idle and Restore
+from Idle in the project and worktree menus record a manual choice in
+the fork setting orcaPatchedIdleRecords; any activity after that choice
+still restores the item. Idle rows keep their open state with the other
+collapsed groups and start closed. Keyboard shortcuts skip what the
+list folds away.
+
+Settings > General > Orca Patched picks the limits for projects and
+worktrees (off, 3, 7, 14 or 30 days). A third setting,
+orcaPatchedHideMatchingBranch, on by default, hides a classic card's
+branch line when the branch is the same as the card's name, such as
+main on main.
+
+Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../orca-patched/OrcaPatchedSettings.tsx      |  87 ++++++-
+ .../context-menu/WorktreeContextMenuPopup.tsx |   8 +
+ .../template/build-workspace-card-facts.ts    |   3 +-
+ .../template/default-workspace-card.json      |   2 +-
+ .../sidebar/worktree-list/drag/groups.ts      |   1 +
+ .../worktree-list/drag/worktree-drag-units.ts |   2 +
+ .../worktree-list/listing/WorktreeList.tsx    |   4 +
+ .../worktree-list/listing/render-row.ts       |   3 +
+ .../rendered-sidebar-worktree-order.ts        |   6 +-
+ .../worktree-list/listing/use-section-rows.ts |  10 +-
+ .../orca-patched/IdleMenuItems.tsx            |  56 +++++
+ .../worktree-list/orca-patched/IdleRow.tsx    |  66 +++++
+ .../worktree-list/orca-patched/idle-state.ts  | 214 ++++++++++++++++
+ ...ebar-list-golden-serialize.test-fixture.ts |   7 +
+ .../sidebar-list-parity.test-fixture.ts       |   2 +
+ .../RepoHeaderProjectActionsMenuContent.tsx   |   2 +
+ .../rows/virtual-row-dispatch.tsx             |  10 +
+ .../worktree-list/viewport/virtual-rows.ts    |   4 +
+ .../settings/orca-patched-settings-types.ts   |  22 ++
+ .../sidebar-list/hosts/host-section-rows.ts   |   2 +
+ .../sidebar-list/orca-patched/idle-rows.ts    | 237 ++++++++++++++++++
+ .../sidebar-list/orca-patched/idle.test.ts    | 218 ++++++++++++++++
+ src/shared/sidebar-list/orca-patched/idle.ts  | 173 +++++++++++++
+ src/shared/sidebar-list/row-types.ts          |  14 ++
+ .../workspace-cards/workspace-card-facts.ts   |   2 +
+ 25 files changed, 1148 insertions(+), 7 deletions(-)
+ create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
+ create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx
+ create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts
+ create mode 100644 src/shared/sidebar-list/orca-patched/idle-rows.ts
+ create mode 100644 src/shared/sidebar-list/orca-patched/idle.test.ts
+ create mode 100644 src/shared/sidebar-list/orca-patched/idle.ts
+
+diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
+index 7ce93cfd..c228e936 100644
+--- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
++++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
+@@ -6,7 +6,12 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
+ import { matchesSettingsSearch, type SettingsSearchEntry } from '../search/settings-search'
+ import { SearchableSetting } from '../section-layout/SearchableSetting'
+ import { SettingsGroup } from '../section-layout/SettingsGroup'
+-import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
++import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
++import { SettingsSegmentedControl } from '../form-controls/SettingsSegmentedControl'
++import {
++  ORCA_PATCHED_IDLE_DAY_CHOICES,
++  getOrcaPatchedIdleDays
++} from '../../../../../shared/sidebar-list/orca-patched/idle'
+ 
+ export function PatchedSettingBadge(): React.JSX.Element {
+   return (
+@@ -39,8 +44,45 @@ const FIXED_SECTIONS: SettingsSearchEntry = {
+   ]
+ }
+ 
++const IDLE_KEYWORDS = ['patched', 'orca patched', 'sidebar', 'idle', 'archive', 'inactive', 'days']
++
++const IDLE_PROJECTS: SettingsSearchEntry = {
++  title: 'Move idle projects to Idle',
++  description:
++    'A project with no activity in any of its worktrees for this long moves to the Idle projects row at the bottom of its group. Any activity, or opening one of its worktrees, brings it back. Right-click a project to move it by hand.',
++  keywords: [...IDLE_KEYWORDS, 'project']
++}
++
++const IDLE_WORKTREES: SettingsSearchEntry = {
++  title: 'Move idle worktrees to Idle',
++  description:
++    'A worktree with no activity for this long moves to the Idle row at the bottom of its project or group. Any activity, or opening it, brings it back. Pinned, unread and running worktrees stay. Right-click a worktree to move it by hand.',
++  keywords: [...IDLE_KEYWORDS, 'worktree', 'workspace']
++}
++
++const MATCHING_BRANCH: SettingsSearchEntry = {
++  title: 'Hide the branch when it matches the name',
++  description:
++    'Classic cards skip the branch line when it repeats the name above it, so such a card takes one line.',
++  keywords: ['patched', 'orca patched', 'branch', 'name', 'title', 'card', 'duplicate', 'sidebar']
++}
++
++const DAY_OPTIONS = ORCA_PATCHED_IDLE_DAY_CHOICES.map((value) => ({
++  value,
++  label: value === 0 ? 'Off' : `${value}d`
++}))
++
+ export function getOrcaPatchedSettingsSearchEntries(): SettingsSearchEntry[] {
+-  return [FIXED_SECTIONS]
++  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, MATCHING_BRANCH]
++}
++
++function PatchedLabel({ title }: { title: string }): React.JSX.Element {
++  return (
++    <>
++      {title}
++      <PatchedSettingBadge />
++    </>
++  )
+ }
+ 
+ export function OrcaPatchedSettingsSection({
+@@ -56,6 +98,8 @@ export function OrcaPatchedSettingsSection({
+     return null
+   }
+   const fixedSections = settings.orcaPatchedSourceControlFixedSections === true
++  const { projectDays, worktreeDays } = getOrcaPatchedIdleDays(settings)
++  const hideMatchingBranch = settings.orcaPatchedHideMatchingBranch !== false
+   return (
+     <SettingsGroup title="Orca Patched">
+       <SearchableSetting {...FIXED_SECTIONS}>
+@@ -72,6 +116,45 @@ export function OrcaPatchedSettingsSection({
+           onChange={() => updateSettings({ orcaPatchedSourceControlFixedSections: !fixedSections })}
+         />
+       </SearchableSetting>
++      <SearchableSetting {...IDLE_PROJECTS}>
++        <SettingsRow
++          label={<PatchedLabel title={IDLE_PROJECTS.title} />}
++          description={IDLE_PROJECTS.description}
++          alignTop
++          control={
++            <SettingsSegmentedControl<number>
++              ariaLabel={IDLE_PROJECTS.title}
++              value={projectDays}
++              onChange={(value) => updateSettings({ orcaPatchedIdleProjectDays: value })}
++              options={DAY_OPTIONS}
++            />
++          }
++        />
++      </SearchableSetting>
++      <SearchableSetting {...IDLE_WORKTREES}>
++        <SettingsRow
++          label={<PatchedLabel title={IDLE_WORKTREES.title} />}
++          description={IDLE_WORKTREES.description}
++          alignTop
++          control={
++            <SettingsSegmentedControl<number>
++              ariaLabel={IDLE_WORKTREES.title}
++              value={worktreeDays}
++              onChange={(value) => updateSettings({ orcaPatchedIdleWorktreeDays: value })}
++              options={DAY_OPTIONS}
++            />
++          }
++        />
++      </SearchableSetting>
++      <SearchableSetting {...MATCHING_BRANCH}>
++        <SettingsSwitchRow
++          label={<PatchedLabel title={MATCHING_BRANCH.title} />}
++          ariaLabel={MATCHING_BRANCH.title}
++          description={MATCHING_BRANCH.description}
++          checked={hideMatchingBranch}
++          onChange={() => updateSettings({ orcaPatchedHideMatchingBranch: !hideMatchingBranch })}
++        />
++      </SearchableSetting>
+     </SettingsGroup>
+   )
+ }
+diff --git a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
+index 001de1fb..a76848fd 100644
+--- a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
++++ b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
+@@ -18,6 +18,7 @@ import { WorktreeStatusMenuItems } from '../../workspace-status/presentation/Wor
+ import { WorktreeWslHostStartMenuItem } from '../../workspace-card/host/WorktreeWslHostStartMenuItem'
+ import { WorktreeContextMenuOverlays } from './WorktreeContextMenuOverlays'
+ import { WorktreeNotificationMuteMenuItem } from './WorktreeNotificationMuteMenuItem'
++import { OrcaPatchedWorktreeIdleMenuItem } from '../../worktree-list/orca-patched/IdleMenuItems'
+ import { WslMoveFolderWorkspaceMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
+ import { WorktreeContextMenuDeleteItems } from './WorktreeContextMenuDeleteItems'
+ import {
+@@ -63,6 +64,7 @@ export function WorktreeContextMenuPopup({
+     hasAnyContextLineage,
+     isDeleting,
+     isMultiContext,
++    activeContextWorktrees,
+     lineageDescendantCount,
+     menuOpen,
+     menuPoint,
+@@ -183,6 +185,12 @@ export function WorktreeContextMenuPopup({
+               </DropdownMenuItem>
+             </>
+           )}
++          {!folderWorkspaceId && (
++            <OrcaPatchedWorktreeIdleMenuItem
++              worktrees={activeContextWorktrees}
++              disabled={deletingContext}
++            />
++          )}
+           <WorktreeStatusMenuItems
+             contextWorkspaceStatus={contextWorkspaceStatus}
+             deletingContext={deletingContext}
+diff --git a/src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts b/src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts
+index aff834bc..b7864919 100644
+--- a/src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts
++++ b/src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts
+@@ -151,7 +151,8 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
+             : 'classic',
+       show: showOptions(card.cardProps),
+       detailsRow: card.newCardStyleV2 ? true : card.settings?.worktreeCardDetailsRow !== false,
+-      agentRows: card.agentActivityDisplayMode === 'compact' ? 'compact' : 'full'
++      agentRows: card.agentActivityDisplayMode === 'compact' ? 'compact' : 'full',
++      orcaPatchedHideMatchingBranch: card.settings?.orcaPatchedHideMatchingBranch !== false
+     },
+     env: { projectGroups: card.hasProjectGroups }
+   }
+diff --git a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
+index ac74265a..1fb2e1c3 100644
+--- a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
++++ b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
+@@ -16,7 +16,7 @@
+     "detailsRow": "!vars.v1 || options.detailsRow",
+     "metaRow": "!vars.compact && vars.detailsRow",
+     "detachedInMeta": "vars.metaRow && !vars.newStyle && !vars.folder && ws.detachedHead",
+-    "branch": "!vars.folder && len(ws.branch) > 0 && !vars.newStyle && (!vars.compact || ws.branch != ws.name)",
++    "branch": "!vars.folder && len(ws.branch) > 0 && !vars.newStyle && (!vars.compact || ws.branch != ws.name) && !(options.orcaPatchedHideMatchingBranch && ws.branch == trim(ws.title))",
+     "identityInMeta": "vars.newStyle && vars.metaRow && options.show.branch && ws.identity != null",
+     "folderInMeta": "vars.v1 ? vars.metaRow && options.show.branch && vars.folder && ws.identity != null : !vars.v2 && vars.folder",
+     "conflict": "git.conflictOperation == 'cherry-pick'",
+diff --git a/src/renderer/src/components/sidebar/worktree-list/drag/groups.ts b/src/renderer/src/components/sidebar/worktree-list/drag/groups.ts
+index 7b5a3459..3897419d 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/drag/groups.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/drag/groups.ts
+@@ -27,6 +27,7 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
+     }
+     if (
+       row.type === 'host-header' ||
++      row.type === 'orca-patched-idle' ||
+       row.type === 'imported-worktrees-card' ||
+       row.type === 'new-external-worktrees-inbox' ||
+       row.type === 'pending-creation' ||
+diff --git a/src/renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units.ts b/src/renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units.ts
+index 3cf0ee9a..a89ea799 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units.ts
+@@ -21,6 +21,7 @@ type WorktreeDragUnitRow =
+       depth: number
+       sectionKey: string
+     }
++  | { type: 'orca-patched-idle' }
+   | { type: 'imported-worktrees-card' }
+   | { type: 'new-external-worktrees-inbox' }
+   | { type: 'pending-creation' }
+@@ -51,6 +52,7 @@ export function getWorktreeDragUnitGroups(
+     }
+     if (
+       row.type === 'host-header' ||
++      row.type === 'orca-patched-idle' ||
+       row.type === 'imported-worktrees-card' ||
+       row.type === 'new-external-worktrees-inbox' ||
+       row.type === 'pending-creation' ||
+diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
+index a608f32b..b27fe924 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
++++ b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
+@@ -57,6 +57,8 @@ import {
+   selectFolderWorkspaces
+ } from '@/store/workspaces/catalog/workspace-record-fields'
+ 
++import { useOrcaPatchedIdleRestoreOnOpen } from '../orca-patched/idle-state'
++
+ type WorktreeListProps = {
+   scrollOffsetRef: React.MutableRefObject<number>
+   scrollAnchorRef: React.MutableRefObject<VirtualizedScrollAnchor>
+@@ -86,6 +88,8 @@ const WorktreeList = React.memo(function WorktreeList({
+   onWorkspaceBoardDragPreviewCancel = NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK,
+   projectsCollapseTarget
+ }: WorktreeListProps) {
++  // Orca Patched: opening something from Idle takes it out of Idle.
++  useOrcaPatchedIdleRestoreOnOpen()
+   const allWorktrees = useAllWorktrees()
+   const repoMap = useRepoMap()
+   const worktreeMap = useWorktreeMap()
+diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts b/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts
+index cb72dc01..73614978 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts
+@@ -4,6 +4,9 @@ import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts
+ export type RenderRow = HostSectionRow
+ 
+ export function getRenderRowKey(row: RenderRow): string {
++  if (row.type === 'orca-patched-idle') {
++    return row.key
++  }
+   if (row.type === 'host-header') {
+     return `host:${row.hostId}`
+   }
+diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
+index dc02ef55..95c0460f 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
+@@ -27,6 +27,8 @@ import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
+ import { getIndexedWorktreeMap } from '@/store/slices/worktrees/listing/worktree-catalog-index'
+ import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
+ import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
++import { withOrcaPatchedIdleRows } from '../../../../../../shared/sidebar-list/orca-patched/idle-rows'
++import { selectOrcaPatchedIdle } from '../orca-patched/idle-state'
+ import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
+ import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
+ import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+@@ -90,7 +92,7 @@ export function computeRenderedSidebarRows(
+     settings: state.settings,
+     visibilityDefaultsByHost: state.worktreeVisibilityDefaultsByHost
+   }
+-  const plan = planSidebarRows({
++  const basePlan = planSidebarRows({
+     groupBy: state.groupBy,
+     sortBy: state.sortBy,
+     worktrees: [...visibleWorktrees],
+@@ -141,6 +143,8 @@ export function computeRenderedSidebarRows(
+     filterRepoIds: state.filterRepoIds,
+     hiddenProjects
+   })
++  // Orca Patched: shortcuts skip what the list folds into Idle rows.
++  const plan = withOrcaPatchedIdleRows(basePlan, selectOrcaPatchedIdle(state))
+ 
+   // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
+   const hostScoped =
+diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
+index 583c1131..10b356d3 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
+@@ -15,6 +15,8 @@ import {
+ } from '../../../../../../shared/execution-host/execution-host'
+ import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
+ import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
++import { withOrcaPatchedIdleRows } from '../../../../../../shared/sidebar-list/orca-patched/idle-rows'
++import { createOrcaPatchedIdleSelector, useOrcaPatchedIdleClock } from '../orca-patched/idle-state'
+ import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+ import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
+ import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
+@@ -235,9 +237,13 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
+         : effectiveCollapsedGroups,
+     [effectiveCollapsedGroups, hostScopedGroups, hostSectionsMayDraw]
+   )
++  // Orca Patched: idle projects and worktrees fold into Idle rows.
++  const idleClock = useOrcaPatchedIdleClock()
++  const selectOrcaPatchedIdle = useMemo(() => createOrcaPatchedIdleSelector(), [])
++  const orcaPatchedIdle = useAppStore((s) => selectOrcaPatchedIdle(s, idleClock))
+   const rows: Row[] = useMemo(
+-    () => rowPlan.render(rowCollapsedGroups),
+-    [rowPlan, rowCollapsedGroups]
++    () => withOrcaPatchedIdleRows(rowPlan, orcaPatchedIdle).render(rowCollapsedGroups),
++    [rowPlan, rowCollapsedGroups, orcaPatchedIdle]
+   )
+   const orderedHostOptions = useMemo(
+     () => orderHostSectionOptions(hostOptions, workspaceHostOrder),
+diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
+new file mode 100644
+index 00000000..5e701c37
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
+@@ -0,0 +1,56 @@
++// Orca Patched: "Move to Idle" / "Restore from Idle" for worktrees and projects.
++import React from 'react'
++import { Moon, Sun } from 'lucide-react'
++import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
++import { useAppStore } from '@/store'
++import type { Worktree } from '../../../../../../shared/worktree/types'
++import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
++import {
++  moveProjectsToIdle,
++  moveWorktreesToIdle,
++  restoreProjectsFromIdle,
++  restoreWorktreesFromIdle,
++  selectOrcaPatchedIdle
++} from './idle-state'
++
++export function OrcaPatchedWorktreeIdleMenuItem({
++  worktrees,
++  disabled
++}: {
++  worktrees: readonly Worktree[]
++  disabled?: boolean
++}): React.JSX.Element | null {
++  const idle = useAppStore(selectOrcaPatchedIdle)
++  if (worktrees.length === 0) {
++    return null
++  }
++  const allIdle = worktrees.every((worktree) =>
++    idle?.worktrees.has(getWorktreeHostIdentity(worktree))
++  )
++  return allIdle ? (
++    <DropdownMenuItem disabled={disabled} onSelect={() => void restoreWorktreesFromIdle(worktrees)}>
++      <Sun className="size-3.5" />
++      Restore from Idle
++    </DropdownMenuItem>
++  ) : (
++    <DropdownMenuItem disabled={disabled} onSelect={() => void moveWorktreesToIdle(worktrees)}>
++      <Moon className="size-3.5" />
++      Move to Idle
++    </DropdownMenuItem>
++  )
++}
++
++export function OrcaPatchedProjectIdleMenuItem({ repoId }: { repoId: string }): React.JSX.Element {
++  const isIdle = useAppStore((state) => selectOrcaPatchedIdle(state)?.projects.has(repoId) === true)
++  return isIdle ? (
++    <DropdownMenuItem onSelect={() => void restoreProjectsFromIdle([repoId])}>
++      <Sun className="size-3.5" />
++      Restore from Idle
++    </DropdownMenuItem>
++  ) : (
++    <DropdownMenuItem onSelect={() => void moveProjectsToIdle([repoId])}>
++      <Moon className="size-3.5" />
++      Move to Idle
++    </DropdownMenuItem>
++  )
++}
+diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx
+new file mode 100644
+index 00000000..829ff92d
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx
+@@ -0,0 +1,66 @@
++// Orca Patched: the folded row at the bottom of a group that holds its idle projects or worktrees.
++import React from 'react'
++import type { VirtualItem } from '@tanstack/react-virtual'
++import { ChevronRight, Moon } from 'lucide-react'
++import { cn } from '@/lib/class-names'
++import type { OrcaPatchedIdleRow } from '../../../../../../shared/sidebar-list/row-types'
++import { getVirtualRowTransform } from '../viewport/virtual-rows'
++import { getProjectGroupHeaderPaddingLeft } from '../rows/indentation'
++
++// Lines the chevron up with the worktree rows' status dots above it.
++const IDLE_WORKTREES_EXTRA_INDENT = 4
++
++export function getOrcaPatchedIdleRowLabel(row: Pick<OrcaPatchedIdleRow, 'scope'>): string {
++  return row.scope === 'projects' ? 'Idle projects' : 'Idle'
++}
++
++export function renderOrcaPatchedIdleVirtualRow(args: {
++  row: OrcaPatchedIdleRow
++  vItem: VirtualItem
++  measureVirtualRowElement: (element: HTMLDivElement | null) => void
++  onToggle: (key: string) => void
++}): React.JSX.Element {
++  const { row, vItem } = args
++  const label = getOrcaPatchedIdleRowLabel(row)
++  const paddingLeft =
++    getProjectGroupHeaderPaddingLeft(row.groupDepth) +
++    (row.scope === 'worktrees' ? IDLE_WORKTREES_EXTRA_INDENT : 0)
++  return (
++    <div
++      key={vItem.key}
++      role="presentation"
++      data-worktree-virtual-row
++      data-worktree-virtual-row-key={String(vItem.key)}
++      data-worktree-virtual-row-start={vItem.start}
++      data-index={vItem.index}
++      data-orca-patched-idle-row={row.scope}
++      ref={args.measureVirtualRowElement}
++      className="absolute left-0 right-0 top-0"
++      style={{ transform: getVirtualRowTransform(vItem.start) }}
++    >
++      <button
++        type="button"
++        aria-expanded={row.open}
++        aria-label={`${label}, ${row.count}`}
++        title={
++          row.scope === 'projects'
++            ? 'Projects with no recent activity. Any activity brings one back.'
++            : 'Worktrees with no recent activity. Any activity brings one back.'
++        }
++        onClick={() => args.onToggle(row.key)}
++        className={cn(
++          'group flex h-7 w-full items-center gap-1.5 rounded-md pr-2 text-left text-[11px]',
++          'text-muted-foreground/80 hover:bg-sidebar-accent/60 hover:text-muted-foreground'
++        )}
++        style={{ paddingLeft }}
++      >
++        <ChevronRight
++          className={cn('size-3 shrink-0 transition-transform', row.open && 'rotate-90')}
++        />
++        <Moon className="size-3 shrink-0" />
++        <span className="truncate font-medium">{label}</span>
++        <span className="tabular-nums opacity-70">{row.count}</span>
++      </button>
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts
+new file mode 100644
+index 00000000..1b8eb02d
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts
+@@ -0,0 +1,214 @@
++// Orca Patched: the desktop's idle projects and worktrees, read from the store, and the actions that
++// move something to Idle by hand or take it out.
++import { useEffect, useState } from 'react'
++import { toast } from 'sonner'
++import { useAppStore } from '@/store'
++import type { AppState } from '@/store/types'
++import { isActiveSidebarWorkspace } from '../../../../../../shared/sidebar-list/selection/active-workspace'
++import {
++  computeOrcaPatchedIdle,
++  orcaPatchedIdleSetsEqual,
++  withOrcaPatchedIdleRecord,
++  type OrcaPatchedIdleSets
++} from '../../../../../../shared/sidebar-list/orca-patched/idle'
++import type { OrcaPatchedIdleRecords } from '../../../../../../shared/settings/orca-patched-settings-types'
++import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
++import type { Worktree } from '../../../../../../shared/worktree/types'
++
++/** Idle is re-read on this beat as well as on every store change, so time alone moves things. */
++const IDLE_CLOCK_MS = 5 * 60_000
++
++function computeFromState(
++  state: AppState,
++  now: number,
++  options: { ignoreActive?: boolean } = {}
++): OrcaPatchedIdleSets {
++  const active = {
++    worktreeId: state.activeWorktreeId,
++    hostId: state.activeWorkspaceExecutionHostId ?? null
++  }
++  return computeOrcaPatchedIdle({
++    worktreesByRepo: state.worktreesByRepo,
++    repos: state.repos,
++    settings: state.settings,
++    now,
++    isActive: options.ignoreActive
++      ? () => false
++      : (worktree) => isActiveSidebarWorkspace(worktree, active)
++  })
++}
++
++type IdleInputs = Pick<
++  AppState,
++  'worktreesByRepo' | 'repos' | 'settings' | 'activeWorktreeId' | 'activeWorkspaceExecutionHostId'
++>
++
++/** Keeps one result per distinct answer, so row planning re-runs only when something moved. */
++export function createOrcaPatchedIdleSelector(): (
++  state: AppState,
++  now: number
++) => OrcaPatchedIdleSets | undefined {
++  let lastInputs: IdleInputs | null = null
++  let lastNow = -1
++  let result: OrcaPatchedIdleSets | undefined
++  return (state, now) => {
++    if (
++      lastInputs &&
++      lastNow === now &&
++      lastInputs.worktreesByRepo === state.worktreesByRepo &&
++      lastInputs.repos === state.repos &&
++      lastInputs.settings === state.settings &&
++      lastInputs.activeWorktreeId === state.activeWorktreeId &&
++      lastInputs.activeWorkspaceExecutionHostId === state.activeWorkspaceExecutionHostId
++    ) {
++      return result
++    }
++    lastInputs = state
++    lastNow = now
++    const next = computeFromState(state, now)
++    const empty = next.worktrees.size === 0 && next.projects.size === 0
++    if (empty) {
++      result = undefined
++    } else if (!result || !orcaPatchedIdleSetsEqual(result, next)) {
++      result = next
++    }
++    return result
++  }
++}
++
++/** The current time, rounded down to the idle beat; it changes once per beat. */
++export function useOrcaPatchedIdleClock(): number {
++  const [now, setNow] = useState(() => Math.floor(Date.now() / IDLE_CLOCK_MS) * IDLE_CLOCK_MS)
++  useEffect(() => {
++    const timer = window.setInterval(
++      () => setNow(Math.floor(Date.now() / IDLE_CLOCK_MS) * IDLE_CLOCK_MS),
++      IDLE_CLOCK_MS
++    )
++    return () => window.clearInterval(timer)
++  }, [])
++  return now
++}
++
++const sharedSelector = createOrcaPatchedIdleSelector()
++
++/** For callers outside React (shortcut order); reads the clock itself. */
++export function selectOrcaPatchedIdle(state: AppState): OrcaPatchedIdleSets | undefined {
++  return sharedSelector(state, Math.floor(Date.now() / IDLE_CLOCK_MS) * IDLE_CLOCK_MS)
++}
++
++function pruneRecords(state: AppState, records: OrcaPatchedIdleRecords): OrcaPatchedIdleRecords {
++  const repoIds = new Set(state.repos.map((repo) => repo.id))
++  const worktreeIds = new Set<string>()
++  for (const list of Object.values(state.worktreesByRepo)) {
++    for (const worktree of list ?? []) {
++      worktreeIds.add(getWorktreeHostIdentity(worktree))
++    }
++  }
++  const keep = <T>(entries: Record<string, T> | undefined, ids: ReadonlySet<string>) =>
++    Object.fromEntries(Object.entries(entries ?? {}).filter(([id]) => ids.has(id)))
++  return {
++    projects: keep(records.projects, repoIds),
++    worktrees: keep(records.worktrees, worktreeIds)
++  }
++}
++
++async function writeRecords(
++  update: (records: OrcaPatchedIdleRecords | undefined) => OrcaPatchedIdleRecords
++): Promise<boolean> {
++  const state = useAppStore.getState()
++  const records = pruneRecords(state, update(state.settings?.orcaPatchedIdleRecords))
++  try {
++    await state.updateSettings({ orcaPatchedIdleRecords: records })
++    return true
++  } catch (error) {
++    console.error(error)
++    toast.error("Couldn't save the Idle change.")
++    return false
++  }
++}
++
++export function moveProjectsToIdle(repoIds: readonly string[]): Promise<boolean> {
++  return writeRecords((records) =>
++    withOrcaPatchedIdleRecord(records, 'projects', repoIds, { idleAt: Date.now() })
++  )
++}
++
++export function restoreProjectsFromIdle(repoIds: readonly string[]): Promise<boolean> {
++  return writeRecords((records) =>
++    withOrcaPatchedIdleRecord(records, 'projects', repoIds, {
++      idleAt: undefined,
++      restoredAt: Date.now()
++    })
++  )
++}
++
++export function moveWorktreesToIdle(
++  worktrees: readonly Pick<Worktree, 'id' | 'hostId'>[]
++): Promise<boolean> {
++  return writeRecords((records) =>
++    withOrcaPatchedIdleRecord(records, 'worktrees', worktrees.map(getWorktreeHostIdentity), {
++      idleAt: Date.now()
++    })
++  )
++}
++
++export function restoreWorktreesFromIdle(
++  worktrees: readonly Pick<Worktree, 'id' | 'hostId'>[]
++): Promise<boolean> {
++  return writeRecords((records) =>
++    withOrcaPatchedIdleRecord(records, 'worktrees', worktrees.map(getWorktreeHostIdentity), {
++      idleAt: undefined,
++      restoredAt: Date.now()
++    })
++  )
++}
++
++/** Whether a worktree, or its project, sits in Idle apart from being the open one. */
++export function getOrcaPatchedIdleStatus(worktree: Pick<Worktree, 'id' | 'hostId' | 'repoId'>): {
++  worktree: boolean
++  project: boolean
++} {
++  const idle = computeFromState(useAppStore.getState(), Date.now(), { ignoreActive: true })
++  return {
++    worktree: idle.worktrees.has(getWorktreeHostIdentity(worktree)),
++    project: idle.projects.has(worktree.repoId)
++  }
++}
++
++/** Opening something from Idle takes it out: it stays in view after the user moves on. */
++export function useOrcaPatchedIdleRestoreOnOpen(): void {
++  const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
++  const activeHostId = useAppStore((s) => s.activeWorkspaceExecutionHostId ?? null)
++  useEffect(() => {
++    if (!activeWorktreeId) {
++      return
++    }
++    const state = useAppStore.getState()
++    const worktree = (Object.values(state.worktreesByRepo).flat() as Worktree[]).find((candidate) =>
++      isActiveSidebarWorkspace(candidate, { worktreeId: activeWorktreeId, hostId: activeHostId })
++    )
++    if (!worktree) {
++      return
++    }
++    const status = getOrcaPatchedIdleStatus(worktree)
++    if (!status.worktree && !status.project) {
++      return
++    }
++    void writeRecords((records) => {
++      const now = Date.now()
++      let next = withOrcaPatchedIdleRecord(
++        records,
++        'worktrees',
++        [getWorktreeHostIdentity(worktree)],
++        { idleAt: undefined, restoredAt: now }
++      )
++      if (status.project) {
++        next = withOrcaPatchedIdleRecord(next, 'projects', [worktree.repoId], {
++          idleAt: undefined,
++          restoredAt: now
++        })
++      }
++      return next
++    })
++  }, [activeWorktreeId, activeHostId])
++}
+diff --git a/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-golden-serialize.test-fixture.ts b/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-golden-serialize.test-fixture.ts
+index 5d10b744..c5b52560 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-golden-serialize.test-fixture.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-golden-serialize.test-fixture.ts
+@@ -45,6 +45,13 @@ export function serializeSidebarRow(
+   workspaceStatuses: readonly WorkspaceStatusDefinition[]
+ ): string {
+   switch (row.type) {
++    case 'orca-patched-idle':
++      return line('IDLE', [
++        field('key', row.key),
++        field('scope', row.scope),
++        field('count', row.count),
++        field('open', row.open)
++      ])
+     case 'host-header':
+       return line('HOST', [
+         field('key', row.key),
+diff --git a/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-parity.test-fixture.ts b/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-parity.test-fixture.ts
+index 9057aff5..cd7eea82 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-parity.test-fixture.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-parity.test-fixture.ts
+@@ -309,6 +309,8 @@ export function projectParityRows(
+         ]
+       case 'pending-creation':
+         return [`PENDING ${row.key}`]
++      case 'orca-patched-idle':
++        return [`IDLE ${row.key} count=${row.count}${row.open ? ' open' : ''}`]
+       // Desktop-only cards: the feed never carries detected worktrees (see exclusions).
+       case 'imported-worktrees-card':
+       case 'new-external-worktrees-inbox':
+diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
+index b1575013..c654ddc0 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
++++ b/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
+@@ -34,6 +34,7 @@ import {
+   isLegacyRepoForExternalWorktreeVisibility
+ } from '../../../../../../shared/worktree/visibility/external-worktree-visibility'
+ import { setProjectHidden } from '../../hidden-projects/set-project-hidden'
++import { OrcaPatchedProjectIdleMenuItem } from '../orca-patched/IdleMenuItems'
+ import { stopRepoHeaderMenuEvent } from './header-event-guards'
+ import type { RepoHeaderProjectActions } from './repo-header-project-actions'
+ 
+@@ -133,6 +134,7 @@ export function RepoHeaderProjectActionsMenuContent({
+       ) : null}
+       <WslMoveProjectMenuItem repo={repo} />
+       <DropdownMenuSeparator />
++      <OrcaPatchedProjectIdleMenuItem repoId={repo.id} />
+       <DropdownMenuItem
+         onSelect={() =>
+           void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
+diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
+index ec959829..0685e02f 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
++++ b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
+@@ -36,6 +36,7 @@ import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
+ import type { SectionHeaderRowContext } from './section-header-row-context'
+ import type { WorktreeRowDragState } from '../drag/row-state'
+ import type { Translate } from '@/i18n/use-translate'
++import { renderOrcaPatchedIdleVirtualRow } from '../orca-patched/IdleRow'
+ 
+ export type WorktreeVirtualRowContext = {
+   dragUnitsByRow: ReadonlyMap<number, { identity: string }>
+@@ -178,6 +179,15 @@ export function renderWorktreeVirtualRow(
+     })
+   }
+ 
++  if (row.type === 'orca-patched-idle') {
++    return renderOrcaPatchedIdleVirtualRow({
++      row,
++      vItem,
++      measureVirtualRowElement: ctx.measureVirtualRowElement,
++      onToggle: ctx.toggleGroupWithScrollAnchor
++    })
++  }
++
+   if (row.type === 'pending-creation') {
+     return renderPendingCreationVirtualRow({
+       row,
+diff --git a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
+index a37127c3..cf0eee54 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
+@@ -12,6 +12,7 @@ const SECONDARY_GROUP_HEADER_TOP_MARGIN = 4
+ const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36
+ const PENDING_CREATION_ROW_HEIGHT = 56
+ const FOLDER_WORKSPACE_ROW_HEIGHT = 64
++const ORCA_PATCHED_IDLE_ROW_HEIGHT = 28
+ 
+ export function shouldUseHeaderTopSpacing(args: {
+   rows: readonly RenderRow[]
+@@ -63,6 +64,9 @@ export function estimateRenderRowSize(
+   if (row?.type === 'pending-creation') {
+     return PENDING_CREATION_ROW_HEIGHT + 6
+   }
++  if (row?.type === 'orca-patched-idle') {
++    return ORCA_PATCHED_IDLE_ROW_HEIGHT
++  }
+   if (row?.type === 'folder-workspace') {
+     return FOLDER_WORKSPACE_ROW_HEIGHT
+   }
+diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
+index 2126fa13..b11a2539 100644
+--- a/src/shared/settings/orca-patched-settings-types.ts
++++ b/src/shared/settings/orca-patched-settings-types.ts
+@@ -8,4 +8,26 @@ export type OrcaPatchedSettings = {
+    * space their files need (false, the default). Either way each section scrolls on its own.
+    */
+   orcaPatchedSourceControlFixedSections?: boolean
++  /**
++   * Days without activity before a project moves to its group's Idle projects row. 0 turns the
++   * automatic move off; absent means the default (14).
++   */
++  orcaPatchedIdleProjectDays?: number
++  /**
++   * Days without activity before a worktree moves to its section's Idle row. 0 turns the automatic
++   * move off; absent means the default (7).
++   */
++  orcaPatchedIdleWorktreeDays?: number
++  /** Manual moves to Idle and restores, per project id and per host-qualified worktree id. */
++  orcaPatchedIdleRecords?: OrcaPatchedIdleRecords
++  /** Classic cards hide the branch line when it repeats the card's title. Absent means on. */
++  orcaPatchedHideMatchingBranch?: boolean
++}
++
++/** When the user moved something to Idle by hand, and when they last took it out. */
++export type OrcaPatchedIdleRecord = { idleAt?: number; restoredAt?: number }
++
++export type OrcaPatchedIdleRecords = {
++  projects?: Record<string, OrcaPatchedIdleRecord>
++  worktrees?: Record<string, OrcaPatchedIdleRecord>
+ }
+diff --git a/src/shared/sidebar-list/hosts/host-section-rows.ts b/src/shared/sidebar-list/hosts/host-section-rows.ts
+index 29343522..18d6f846 100644
+--- a/src/shared/sidebar-list/hosts/host-section-rows.ts
++++ b/src/shared/sidebar-list/hosts/host-section-rows.ts
+@@ -75,6 +75,8 @@ function getRowHostId(row: Row, defaultHostId: ExecutionHostId): ExecutionHostId
+       return getFolderWorkspaceHostId(row.folderWorkspace, row.projectGroup, defaultHostId)
+     case 'header':
+       return row.repo ? getRepoExecutionHostIdOrDefault(row.repo, defaultHostId) : null
++    case 'orca-patched-idle':
++      return row.anchor ? getRowHostId(row.anchor, defaultHostId) : null
+   }
+ }
+ 
+diff --git a/src/shared/sidebar-list/orca-patched/idle-rows.ts b/src/shared/sidebar-list/orca-patched/idle-rows.ts
+new file mode 100644
+index 00000000..0c0adacf
+--- /dev/null
++++ b/src/shared/sidebar-list/orca-patched/idle-rows.ts
+@@ -0,0 +1,237 @@
++// Orca Patched: moves idle projects and worktrees out of a planned sidebar into folded Idle rows.
++// It runs on the rows the upstream planner emits, so grouping, ordering, lineage and host sections
++// stay upstream's; it only reorders whole blocks and drops the folded ones.
++import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
++import { PINNED_GROUP_KEY } from '../sections/group-keys'
++import type { GroupHeaderRow, OrcaPatchedIdleRow, Row } from '../row-types'
++import type { OrcaPatchedIdleSets } from './idle'
++
++export const ORCA_PATCHED_IDLE_KEY_PREFIX = 'orca-patched-idle:'
++
++export function isOrcaPatchedIdleKey(key: string): boolean {
++  return key.startsWith(ORCA_PATCHED_IDLE_KEY_PREFIX)
++}
++
++/** A header and the rows under it, up to the next header. */
++type Segment = { header: GroupHeaderRow | null; body: Row[] }
++
++/** A project group's place in the list: its own segment, then what nests under it. */
++type Node = { segment: Segment; children: Node[] }
++
++function toSegments(rows: readonly Row[]): Segment[] {
++  const segments: Segment[] = []
++  let current: Segment = { header: null, body: [] }
++  for (const row of rows) {
++    if (row.type === 'header') {
++      if (current.header || current.body.length > 0) {
++        segments.push(current)
++      }
++      current = { header: row, body: [] }
++    } else {
++      current.body.push(row)
++    }
++  }
++  if (current.header || current.body.length > 0) {
++    segments.push(current)
++  }
++  return segments
++}
++
++const depthOf = (header: GroupHeaderRow | null): number => header?.projectGroupDepth ?? 0
++const isGroupHeader = (header: GroupHeaderRow | null): boolean => Boolean(header?.projectGroup)
++const isProjectHeader = (header: GroupHeaderRow | null): header is GroupHeaderRow =>
++  Boolean(header && !header.projectGroup && header.icon.kind === 'project' && header.repo)
++
++function idleRow(
++  key: string,
++  scope: OrcaPatchedIdleRow['scope'],
++  count: number,
++  groupDepth: number,
++  collapsedGroups: ReadonlySet<string>,
++  anchor: OrcaPatchedIdleRow['anchor']
++): OrcaPatchedIdleRow {
++  const row: OrcaPatchedIdleRow = {
++    type: 'orca-patched-idle',
++    key,
++    scope,
++    count,
++    open: collapsedGroups.has(key),
++    groupDepth
++  }
++  if (anchor) {
++    row.anchor = anchor
++  }
++  return row
++}
++
++/** Moves a section's idle worktree families (a top-level row and its nested rows) to its end. */
++function foldIdleWorktrees(
++  segment: Segment,
++  idle: OrcaPatchedIdleSets,
++  collapsedGroups: ReadonlySet<string>
++): Row[] {
++  const out: Row[] = segment.header ? [segment.header] : []
++  if (segment.header?.key === PINNED_GROUP_KEY || isGroupHeader(segment.header)) {
++    return [...out, ...segment.body]
++  }
++  const active: Row[] = []
++  const idleRows: Row[] = []
++  let idleCount = 0
++  let family: Row[] = []
++  let familyIdle = false
++  const flush = (): void => {
++    if (family.length === 0) {
++      return
++    }
++    if (familyIdle) {
++      idleRows.push(...family)
++      idleCount += 1
++    } else {
++      active.push(...family)
++    }
++    family = []
++  }
++  for (const row of segment.body) {
++    if (row.type === 'item') {
++      const rowIdle = idle.worktrees.has(getWorktreeHostIdentity(row.worktree))
++      if (row.depth === 0) {
++        flush()
++        familyIdle = rowIdle
++      } else if (family.length > 0) {
++        // A family folds only when every member is idle.
++        familyIdle &&= rowIdle
++      } else {
++        familyIdle = rowIdle
++      }
++      family.push(row)
++    } else {
++      flush()
++      active.push(row)
++    }
++  }
++  flush()
++  if (idleCount === 0) {
++    return [...out, ...segment.body]
++  }
++  if (segment.header) {
++    out[0] = { ...segment.header, count: Math.max(0, segment.header.count - idleCount) }
++  }
++  const firstIdle = idleRows[0]
++  const row = idleRow(
++    `${ORCA_PATCHED_IDLE_KEY_PREFIX}worktrees:${segment.header?.key ?? 'list'}`,
++    'worktrees',
++    idleCount,
++    firstIdle?.type === 'item' ? firstIdle.groupDepth : depthOf(segment.header),
++    collapsedGroups,
++    firstIdle?.type === 'item' ? firstIdle : undefined
++  )
++  return [...out, ...active, row, ...(row.open ? idleRows : [])]
++}
++
++function buildTree(segments: readonly Segment[]): Node[] {
++  const roots: Node[] = []
++  const stack: Node[] = []
++  for (const segment of segments) {
++    const depth = depthOf(segment.header)
++    if (segment.header) {
++      while (stack.length > 0 && depthOf(stack.at(-1)!.segment.header) >= depth) {
++        stack.pop()
++      }
++    }
++    const node: Node = { segment, children: [] }
++    ;(stack.length > 0 ? stack.at(-1)!.children : roots).push(node)
++    if (isGroupHeader(segment.header)) {
++      stack.push(node)
++    }
++  }
++  return roots
++}
++
++/** Emits one container's nodes, idle projects last under one folded row. */
++function emitNodes(
++  nodes: readonly Node[],
++  containerKey: string,
++  depth: number,
++  idle: OrcaPatchedIdleSets,
++  collapsedGroups: ReadonlySet<string>,
++  out: Row[]
++): void {
++  const idleNodes: Node[] = []
++  for (const node of nodes) {
++    const header = node.segment.header
++    if (isProjectHeader(header) && header.repo && idle.projects.has(header.repo.id)) {
++      idleNodes.push(node)
++      continue
++    }
++    emitNode(node, idle, collapsedGroups, out)
++  }
++  if (idleNodes.length === 0) {
++    return
++  }
++  const row = idleRow(
++    `${ORCA_PATCHED_IDLE_KEY_PREFIX}projects:${containerKey}`,
++    'projects',
++    idleNodes.length,
++    depth,
++    collapsedGroups,
++    idleNodes[0].segment.header ?? undefined
++  )
++  out.push(row)
++  if (row.open) {
++    for (const node of idleNodes) {
++      // Inside an idle project nothing is folded again: all of it is idle.
++      out.push(...(node.segment.header ? [node.segment.header] : []), ...node.segment.body)
++    }
++  }
++}
++
++function emitNode(
++  node: Node,
++  idle: OrcaPatchedIdleSets,
++  collapsedGroups: ReadonlySet<string>,
++  out: Row[]
++): void {
++  out.push(...foldIdleWorktrees(node.segment, idle, collapsedGroups))
++  if (node.children.length > 0 && node.segment.header) {
++    emitNodes(
++      node.children,
++      node.segment.header.key,
++      depthOf(node.segment.header) + 1,
++      idle,
++      collapsedGroups,
++      out
++    )
++  }
++}
++
++/**
++ * The planned rows with idle projects moved under an "Idle projects" row at the end of their
++ * project group (or of the list), and idle worktrees under an "Idle" row at the end of their
++ * section. Folded rows are dropped; an Idle row is open while `collapsedGroups` holds its key.
++ */
++export function applyOrcaPatchedIdleRows(
++  rows: readonly Row[],
++  idle: OrcaPatchedIdleSets,
++  collapsedGroups: ReadonlySet<string>
++): Row[] {
++  if (idle.worktrees.size === 0 && idle.projects.size === 0) {
++    return [...rows]
++  }
++  const out: Row[] = []
++  emitNodes(buildTree(toSegments(rows)), 'list', 0, idle, collapsedGroups, out)
++  return out
++}
++
++/** Wraps a sidebar row plan so its render folds idle rows; no idle sets leaves the plan as is. */
++export function withOrcaPatchedIdleRows<
++  P extends { render: (collapsedGroups: Set<string>) => Row[] }
++>(plan: P, idle: OrcaPatchedIdleSets | undefined): P {
++  if (!idle) {
++    return plan
++  }
++  return {
++    ...plan,
++    render: (collapsedGroups: Set<string>) =>
++      applyOrcaPatchedIdleRows(plan.render(collapsedGroups), idle, collapsedGroups)
++  }
++}
+diff --git a/src/shared/sidebar-list/orca-patched/idle.test.ts b/src/shared/sidebar-list/orca-patched/idle.test.ts
+new file mode 100644
+index 00000000..8aa770eb
+--- /dev/null
++++ b/src/shared/sidebar-list/orca-patched/idle.test.ts
+@@ -0,0 +1,218 @@
++import { describe, expect, it } from 'vitest'
++import type { Repo } from '../../repository/repo-types'
++import type { GroupHeaderRow, Row, WorktreeRow } from '../row-types'
++import type { Worktree } from '../../worktree/types'
++import { computeOrcaPatchedIdle, type OrcaPatchedIdleWorktree } from './idle'
++import { applyOrcaPatchedIdleRows } from './idle-rows'
++import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
++
++/** Host-qualified ids, as the sidebar keys worktrees. */
++const ids = (...names: string[]): Set<string> =>
++  new Set(names.map((id) => getWorktreeHostIdentity({ id, hostId: undefined })))
++const sorted = (set: ReadonlySet<string>): string[] => [...set].sort()
++
++const DAY = 86_400_000
++const NOW = 100 * DAY
++
++function wt(
++  id: string,
++  repoId: string,
++  daysAgo: number,
++  extra: Partial<OrcaPatchedIdleWorktree> = {}
++): OrcaPatchedIdleWorktree {
++  return {
++    id,
++    repoId,
++    hostId: undefined,
++    lastActivityAt: NOW - daysAgo * DAY,
++    isPinned: false,
++    isUnread: false,
++    ...extra
++  }
++}
++
++const repo = (id: string, addedDaysAgo = 60): Pick<Repo, 'id' | 'addedAt'> => ({
++  id,
++  addedAt: NOW - addedDaysAgo * DAY
++})
++
++describe('computeOrcaPatchedIdle', () => {
++  const base = {
++    repos: [repo('a'), repo('b')],
++    now: NOW,
++    isActive: () => false
++  }
++
++  it('folds worktrees and projects past their day limits', () => {
++    const idle = computeOrcaPatchedIdle({
++      ...base,
++      worktreesByRepo: { a: [wt('a1', 'a', 1), wt('a2', 'a', 10)], b: [wt('b1', 'b', 20)] },
++      settings: undefined
++    })
++    expect(sorted(idle.worktrees)).toEqual(sorted(ids('a2', 'b1')))
++    expect([...idle.projects]).toEqual(['b'])
++  })
++
++  it('keeps pinned, unread, running and open worktrees, and their projects, in view', () => {
++    const idle = computeOrcaPatchedIdle({
++      ...base,
++      repos: [repo('a'), repo('b'), repo('c'), repo('d')],
++      worktreesByRepo: {
++        a: [wt('a1', 'a', 30, { isPinned: true })],
++        b: [wt('b1', 'b', 30, { isUnread: true })],
++        c: [wt('c1', 'c', 30, { smartTier: 'working' })],
++        d: [wt('d1', 'd', 30)]
++      },
++      settings: undefined,
++      isActive: (worktree) => worktree.id === 'd1'
++    })
++    expect(idle.worktrees.size).toBe(0)
++    expect(idle.projects.size).toBe(0)
++  })
++
++  it('folds by hand until something newer happens', () => {
++    const settings = {
++      orcaPatchedIdleRecords: {
++        worktrees: { [getWorktreeHostIdentity({ id: 'a1' })]: { idleAt: NOW - DAY } },
++        projects: { b: { idleAt: NOW - 3 * DAY } }
++      }
++    }
++    const idle = computeOrcaPatchedIdle({
++      ...base,
++      worktreesByRepo: { a: [wt('a1', 'a', 2)], b: [wt('b1', 'b', 1)] },
++      settings
++    })
++    // a1's last activity predates the manual move; b1's activity came after b's.
++    expect(sorted(idle.worktrees)).toEqual(sorted(ids('a1')))
++    expect(idle.projects.size).toBe(0)
++  })
++
++  it('a restore holds until the limit passes again, and 0 days turns the automatic move off', () => {
++    const idle = computeOrcaPatchedIdle({
++      ...base,
++      worktreesByRepo: { a: [wt('a1', 'a', 30)], b: [wt('b1', 'b', 30)] },
++      settings: {
++        orcaPatchedIdleProjectDays: 0,
++        orcaPatchedIdleRecords: {
++          worktrees: { [getWorktreeHostIdentity({ id: 'a1' })]: { restoredAt: NOW - DAY } }
++        }
++      }
++    })
++    expect(sorted(idle.worktrees)).toEqual(sorted(ids('b1')))
++    expect(idle.projects.size).toBe(0)
++  })
++})
++
++function header(key: string, extra: Partial<GroupHeaderRow> = {}): GroupHeaderRow {
++  return { type: 'header', key, count: 0, icon: { kind: 'project' }, ...extra }
++}
++
++function projectHeader(repoId: string, depth: number, count: number): GroupHeaderRow {
++  return header(`repo:${repoId}`, {
++    repo: { id: repoId } as Repo,
++    projectGroupDepth: depth,
++    count
++  })
++}
++
++function item(id: string, depth = 0, groupDepth = 0): WorktreeRow {
++  return {
++    type: 'item',
++    rowKey: id,
++    sectionKey: 's',
++    worktree: { id, repoId: 'r' } as Worktree,
++    repo: undefined,
++    depth,
++    groupDepth,
++    isLastLineageChild: false,
++    lineageChildCount: 0
++  }
++}
++
++const keyOf = (row: Row): string =>
++  row.type === 'header'
++    ? `H:${row.key}:${row.count}`
++    : row.type === 'item'
++      ? `I:${row.worktree.id}`
++      : row.type === 'orca-patched-idle'
++        ? `Z:${row.key}:${row.count}`
++        : row.type
++
++describe('applyOrcaPatchedIdleRows', () => {
++  it('moves idle worktree families to a folded row at the end of their section', () => {
++    const rows: Row[] = [
++      header('all', { icon: { kind: 'all' }, count: 4 }),
++      item('w1'),
++      item('w2'),
++      item('w2-child', 1),
++      item('w3')
++    ]
++    const idle = { worktrees: ids('w1', 'w2', 'w2-child'), projects: new Set<string>() }
++    expect(applyOrcaPatchedIdleRows(rows, idle, new Set()).map(keyOf)).toEqual([
++      'H:all:2',
++      'I:w3',
++      'Z:orca-patched-idle:worktrees:all:2'
++    ])
++    expect(
++      applyOrcaPatchedIdleRows(rows, idle, new Set(['orca-patched-idle:worktrees:all'])).map(keyOf)
++    ).toEqual([
++      'H:all:2',
++      'I:w3',
++      'Z:orca-patched-idle:worktrees:all:2',
++      'I:w1',
++      'I:w2',
++      'I:w2-child'
++    ])
++  })
++
++  it('keeps a family in view while any member is active', () => {
++    const rows: Row[] = [header('all', { count: 2 }), item('p'), item('child', 1)]
++    const idle = { worktrees: ids('p'), projects: new Set<string>() }
++    expect(applyOrcaPatchedIdleRows(rows, idle, new Set()).map(keyOf)).toEqual([
++      'H:all:2',
++      'I:p',
++      'I:child'
++    ])
++  })
++
++  it('moves idle projects to the end of their project group, and root ones to the list end', () => {
++    const rows: Row[] = [
++      header('pinned', { icon: { kind: 'pinned' } }),
++      header('group:g', { projectGroup: { id: 'g' } as never, projectGroupDepth: 0, count: 2 }),
++      projectHeader('a', 1, 1),
++      item('a1', 0, 1),
++      projectHeader('b', 1, 1),
++      item('b1', 0, 1),
++      projectHeader('c', 0, 1),
++      item('c1'),
++      projectHeader('d', 0, 1),
++      item('d1')
++    ]
++    const idle = {
++      worktrees: ids('a1', 'c1'),
++      projects: new Set(['a', 'c'])
++    }
++    expect(applyOrcaPatchedIdleRows(rows, idle, new Set()).map(keyOf)).toEqual([
++      'H:pinned:0',
++      'H:group:g:2',
++      'H:repo:b:1',
++      'I:b1',
++      'Z:orca-patched-idle:projects:group:g:1',
++      'H:repo:d:1',
++      'I:d1',
++      'Z:orca-patched-idle:projects:list:1'
++    ])
++    // Open, an idle project lists all of its worktrees without a second fold.
++    expect(
++      applyOrcaPatchedIdleRows(rows, idle, new Set(['orca-patched-idle:projects:list']))
++        .slice(-3)
++        .map(keyOf)
++    ).toEqual(['Z:orca-patched-idle:projects:list:1', 'H:repo:c:1', 'I:c1'])
++  })
++
++  it('returns the rows unchanged when nothing is idle', () => {
++    const rows: Row[] = [header('all', { count: 1 }), item('w1')]
++    const none = { worktrees: new Set<string>(), projects: new Set<string>() }
++    expect(applyOrcaPatchedIdleRows(rows, none, new Set())).toEqual(rows)
++  })
++})
+diff --git a/src/shared/sidebar-list/orca-patched/idle.ts b/src/shared/sidebar-list/orca-patched/idle.ts
+new file mode 100644
+index 00000000..ab1f39a7
+--- /dev/null
++++ b/src/shared/sidebar-list/orca-patched/idle.ts
+@@ -0,0 +1,173 @@
++// Orca Patched: projects and worktrees nobody has touched for a while move to a folded Idle row at
++// the bottom of their group, and come back on their own as soon as anything happens in them.
++//
++// Nothing is stored when something goes idle or wakes up: the state is read from the activity
++// stamps the owning host already keeps (lastActivityAt, smartTier, isUnread). Only a manual move
++// to Idle and a manual restore are stored, as timestamps that later activity outdates.
++import type { Repo } from '../../repository/repo-types'
++import type { Worktree } from '../../worktree/types'
++import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
++import type {
++  OrcaPatchedIdleRecord,
++  OrcaPatchedIdleRecords
++} from '../../settings/orca-patched-settings-types'
++
++export const ORCA_PATCHED_IDLE_PROJECT_DAYS_DEFAULT = 14
++export const ORCA_PATCHED_IDLE_WORKTREE_DAYS_DEFAULT = 7
++export const ORCA_PATCHED_IDLE_DAY_CHOICES = [0, 3, 7, 14, 30] as const
++const DAY_MS = 86_400_000
++
++export type OrcaPatchedIdleWorktree = Pick<
++  Worktree,
++  | 'id'
++  | 'hostId'
++  | 'runtimeOwnerEnvironmentId'
++  | 'repoId'
++  | 'lastActivityAt'
++  | 'createdAt'
++  | 'isPinned'
++  | 'isUnread'
++  | 'smartTier'
++>
++
++export type OrcaPatchedIdleSets = {
++  /** Host-qualified worktree ids (getWorktreeHostIdentity). */
++  worktrees: ReadonlySet<string>
++  /** Project (repo) ids. */
++  projects: ReadonlySet<string>
++}
++
++export const NO_ORCA_PATCHED_IDLE: OrcaPatchedIdleSets = {
++  worktrees: new Set(),
++  projects: new Set()
++}
++
++export type OrcaPatchedIdleSettings = {
++  orcaPatchedIdleProjectDays?: number
++  orcaPatchedIdleWorktreeDays?: number
++  orcaPatchedIdleRecords?: OrcaPatchedIdleRecords
++}
++
++function days(value: number | undefined, fallback: number): number {
++  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback
++}
++
++export function getOrcaPatchedIdleDays(settings: OrcaPatchedIdleSettings | null | undefined): {
++  projectDays: number
++  worktreeDays: number
++} {
++  return {
++    projectDays: days(settings?.orcaPatchedIdleProjectDays, ORCA_PATCHED_IDLE_PROJECT_DAYS_DEFAULT),
++    worktreeDays: days(
++      settings?.orcaPatchedIdleWorktreeDays,
++      ORCA_PATCHED_IDLE_WORKTREE_DAYS_DEFAULT
++    )
++  }
++}
++
++/** Something that needs the user, or that they asked to keep in view, never goes idle. */
++function isWorktreeExempt(worktree: OrcaPatchedIdleWorktree): boolean {
++  return (
++    worktree.isPinned === true ||
++    worktree.isUnread === true ||
++    worktree.smartTier === 'working' ||
++    worktree.smartTier === 'needs-you'
++  )
++}
++
++function isIdle(
++  lastTouch: number,
++  record: OrcaPatchedIdleRecord | undefined,
++  thresholdDays: number,
++  now: number
++): boolean {
++  const touch = Math.max(lastTouch, record?.restoredAt ?? 0)
++  if (record?.idleAt !== undefined && touch <= record.idleAt) {
++    return true
++  }
++  return thresholdDays > 0 && now - touch > thresholdDays * DAY_MS
++}
++
++export function worktreeLastTouch(worktree: OrcaPatchedIdleWorktree): number {
++  return Math.max(worktree.lastActivityAt || 0, worktree.createdAt ?? 0)
++}
++
++/**
++ * Which projects and worktrees are idle right now. `isActive` names the open worktree: it and its
++ * project stay in view while it is open, so the page in front of the user never jumps away.
++ */
++export function computeOrcaPatchedIdle(input: {
++  worktreesByRepo: Readonly<Record<string, readonly OrcaPatchedIdleWorktree[] | undefined>>
++  repos: readonly Pick<Repo, 'id' | 'addedAt'>[]
++  settings: OrcaPatchedIdleSettings | null | undefined
++  now: number
++  isActive: (worktree: OrcaPatchedIdleWorktree) => boolean
++}): OrcaPatchedIdleSets {
++  const { projectDays, worktreeDays } = getOrcaPatchedIdleDays(input.settings)
++  const records = input.settings?.orcaPatchedIdleRecords
++  const projectRecords = records?.projects ?? {}
++  const worktreeRecords = records?.worktrees ?? {}
++  const idleWorktrees = new Set<string>()
++  const idleProjects = new Set<string>()
++  const seenRepoIds = new Set<string>()
++  for (const repo of input.repos) {
++    if (seenRepoIds.has(repo.id)) {
++      continue
++    }
++    seenRepoIds.add(repo.id)
++    const worktrees = input.worktreesByRepo[repo.id] ?? []
++    let projectTouch = repo.addedAt || 0
++    let projectExempt = false
++    for (const worktree of worktrees) {
++      const touch = worktreeLastTouch(worktree)
++      projectTouch = Math.max(projectTouch, touch)
++      const exempt = isWorktreeExempt(worktree) || input.isActive(worktree)
++      projectExempt ||= exempt
++      const identity = getWorktreeHostIdentity(worktree)
++      if (!exempt && isIdle(touch, worktreeRecords[identity], worktreeDays, input.now)) {
++        idleWorktrees.add(identity)
++      }
++    }
++    if (!projectExempt && isIdle(projectTouch, projectRecords[repo.id], projectDays, input.now)) {
++      idleProjects.add(repo.id)
++      // An idle project's worktrees are idle too, so lists without project headers fold them.
++      for (const worktree of worktrees) {
++        idleWorktrees.add(getWorktreeHostIdentity(worktree))
++      }
++    }
++  }
++  return { worktrees: idleWorktrees, projects: idleProjects }
++}
++
++function sameSet(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
++  if (left.size !== right.size) {
++    return false
++  }
++  for (const value of left) {
++    if (!right.has(value)) {
++      return false
++    }
++  }
++  return true
++}
++
++export function orcaPatchedIdleSetsEqual(
++  left: OrcaPatchedIdleSets,
++  right: OrcaPatchedIdleSets
++): boolean {
++  return sameSet(left.worktrees, right.worktrees) && sameSet(left.projects, right.projects)
++}
++
++/** The records with one project's or worktree's entry replaced; drops entries left empty. */
++export function withOrcaPatchedIdleRecord(
++  records: OrcaPatchedIdleRecords | undefined,
++  kind: 'projects' | 'worktrees',
++  ids: readonly string[],
++  record: OrcaPatchedIdleRecord
++): OrcaPatchedIdleRecords {
++  const next: Record<string, OrcaPatchedIdleRecord> = { ...records?.[kind] }
++  for (const id of ids) {
++    next[id] = { ...next[id], ...record }
++  }
++  return { ...records, [kind]: next }
++}
+diff --git a/src/shared/sidebar-list/row-types.ts b/src/shared/sidebar-list/row-types.ts
+index 16d1e17b..0cfbc7fa 100644
+--- a/src/shared/sidebar-list/row-types.ts
++++ b/src/shared/sidebar-list/row-types.ts
+@@ -134,7 +134,21 @@ export type FolderWorkspaceRow = {
+ /** Stable create/repo identity only: subscribing to full progress records would rebuild the list on phase/loader churn. */
+ export type PendingCreationRef = { creationId: string; repoId: string }
+ 
++/** Orca Patched: the folded row that holds a group's idle projects or a section's idle worktrees. */
++export type OrcaPatchedIdleRow = {
++  type: 'orca-patched-idle'
++  /** Its fold key: the row is open while the collapsed-group set holds it. */
++  key: string
++  scope: 'projects' | 'worktrees'
++  count: number
++  open: boolean
++  groupDepth: number
++  /** The first row it folds: host sections place the Idle row on that row's host. */
++  anchor?: GroupHeaderRow | WorktreeRow
++}
++
+ export type Row =
++  | OrcaPatchedIdleRow
+   | GroupHeaderRow
+   | WorktreeRow
+   | ImportedWorktreesCardRow
+diff --git a/src/shared/workspace-cards/workspace-card-facts.ts b/src/shared/workspace-cards/workspace-card-facts.ts
+index ab6a3bea..f20f647f 100644
+--- a/src/shared/workspace-cards/workspace-card-facts.ts
++++ b/src/shared/workspace-cards/workspace-card-facts.ts
+@@ -108,6 +108,8 @@ export type WorkspaceCardFacts = {
+     /** Card display's "Details row": the new style draws its row under the name only when on. */
+     detailsRow: boolean
+     agentRows: 'full' | 'compact'
++    /** Orca Patched: the branch line hides when it repeats the card's title. */
++    orcaPatchedHideMatchingBranch: boolean
+   }
+   env: { projectGroups: boolean }
+ }
