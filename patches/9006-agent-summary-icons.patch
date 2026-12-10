@@ -1,0 +1,617 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 03:03:34 +0000
+Subject: [PATCH] feat(orca-patched): agent summary shows every agent and open
+ terminals when it fits
+
+The collapsed agent summary on a classic card showed one icon per agent
+type and counted the rest as +N, so two Codex agents read as one icon
+and +1 even with half the row empty.
+
+The pill now measures its width. With room to spare it adds the
+duplicate icons one at a time, taking turns between the state clusters,
+until the next one would not fit; without room it is upstream's layout,
+one icon per type first and +N for the rest.
+
+A new fork setting, orcaPatchedAgentSummaryTerminals (on by default),
+adds the worktree's open terminals as a last cluster of terminal icons:
+the live terminal panes that host no agent. It grows the same way and
+is left out when not even one icon fits.
+
+Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../orca-patched/OrcaPatchedSettings.tsx      |  19 ++-
+ .../orca-patched/OrcaPatchedSummaryIcons.tsx  |  77 +++++++++
+ .../orca-patched/open-terminal-count.ts       |  43 +++++
+ .../orca-patched/summary-icon-plan.test.ts    |  95 +++++++++++
+ .../orca-patched/summary-icon-plan.ts         | 152 ++++++++++++++++++
+ .../worktree-card-agent-keyed-summary.tsx     |   3 +
+ .../activity/worktree-card-compact-agents.tsx |  50 +-----
+ .../settings/orca-patched-settings-types.ts   |   2 +
+ 8 files changed, 398 insertions(+), 43 deletions(-)
+ create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
+ create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
+ create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts
+ create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
+
+diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
+index c228e936..371351bb 100644
+--- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
++++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
+@@ -67,13 +67,20 @@ const MATCHING_BRANCH: SettingsSearchEntry = {
+   keywords: ['patched', 'orca patched', 'branch', 'name', 'title', 'card', 'duplicate', 'sidebar']
+ }
+ 
++const SUMMARY_TERMINALS: SettingsSearchEntry = {
++  title: 'Show open terminals in the agent summary',
++  description:
++    'The collapsed agent summary on a card also shows its open terminals. With room to spare it shows every agent, duplicates included.',
++  keywords: ['patched', 'orca patched', 'terminal', 'agents', 'summary', 'icons', 'card', 'sidebar']
++}
++
+ const DAY_OPTIONS = ORCA_PATCHED_IDLE_DAY_CHOICES.map((value) => ({
+   value,
+   label: value === 0 ? 'Off' : `${value}d`
+ }))
+ 
+ export function getOrcaPatchedSettingsSearchEntries(): SettingsSearchEntry[] {
+-  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, MATCHING_BRANCH]
++  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, MATCHING_BRANCH, SUMMARY_TERMINALS]
+ }
+ 
+ function PatchedLabel({ title }: { title: string }): React.JSX.Element {
+@@ -100,6 +107,7 @@ export function OrcaPatchedSettingsSection({
+   const fixedSections = settings.orcaPatchedSourceControlFixedSections === true
+   const { projectDays, worktreeDays } = getOrcaPatchedIdleDays(settings)
+   const hideMatchingBranch = settings.orcaPatchedHideMatchingBranch !== false
++  const summaryTerminals = settings.orcaPatchedAgentSummaryTerminals !== false
+   return (
+     <SettingsGroup title="Orca Patched">
+       <SearchableSetting {...FIXED_SECTIONS}>
+@@ -155,6 +163,15 @@ export function OrcaPatchedSettingsSection({
+           onChange={() => updateSettings({ orcaPatchedHideMatchingBranch: !hideMatchingBranch })}
+         />
+       </SearchableSetting>
++      <SearchableSetting {...SUMMARY_TERMINALS}>
++        <SettingsSwitchRow
++          label={<PatchedLabel title={SUMMARY_TERMINALS.title} />}
++          ariaLabel={SUMMARY_TERMINALS.title}
++          description={SUMMARY_TERMINALS.description}
++          checked={summaryTerminals}
++          onChange={() => updateSettings({ orcaPatchedAgentSummaryTerminals: !summaryTerminals })}
++        />
++      </SearchableSetting>
+     </SettingsGroup>
+   )
+ }
+diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
+new file mode 100644
+index 00000000..782db85c
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
+@@ -0,0 +1,77 @@
++import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
++import { SquareTerminal } from 'lucide-react'
++import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
++import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
++import { IconStack } from '@/components/IconStack'
++import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
++import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/agent-row-display-model'
++import { planOrcaPatchedSummaryIcons } from './summary-icon-plan'
++
++const COUNT_CLASS = 'shrink-0 text-[10px] tabular-nums text-muted-foreground/70'
++
++/**
++ * Orca Patched: the collapsed agent pill's icons. With room to spare it shows every agent,
++ * duplicates included, and the open terminals; without, upstream's one icon per type and +N.
++ */
++export function OrcaPatchedSummaryIcons({
++  groups,
++  terminalCount
++}: {
++  groups: readonly Pick<AgentGroupSummary, 'state' | 'icons' | 'identities'>[]
++  terminalCount: number
++}): React.JSX.Element {
++  const ref = useRef<HTMLSpanElement>(null)
++  const [width, setWidth] = useState<number | null>(null)
++  useLayoutEffect(() => {
++    const element = ref.current
++    if (!element) {
++      return
++    }
++    const read = (): void => setWidth(element.clientWidth || null)
++    read()
++    const observer = new ResizeObserver(read)
++    observer.observe(element)
++    return () => observer.disconnect()
++  }, [])
++  const plan = useMemo(
++    () =>
++      planOrcaPatchedSummaryIcons({
++        groups: groups.map((group) => ({
++          key: group.state,
++          identities: group.identities,
++          baseIconCount: group.icons.length
++        })),
++        terminalCount,
++        availableWidth: width
++      }),
++    [groups, terminalCount, width]
++  )
++  return (
++    <span ref={ref} className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden" aria-hidden>
++      {plan.chips.map((chip) => (
++        <span
++          key={chip.key}
++          data-orca-patched-summary-chip={chip.kind}
++          className="inline-flex min-w-0 shrink-0 items-center gap-0.5 rounded-sm bg-worktree-sidebar/70 px-1 py-0.5"
++        >
++          {chip.kind === 'agents' ? (
++            <AgentStateDot state={chip.key as AgentDotState} size="sm" tooltipSide="right" />
++          ) : null}
++          <IconStack
++            items={Array.from({ length: chip.iconCount }, (_, index) => ({
++              key: `${chip.key}-${index}`,
++              icon:
++                chip.kind === 'agents' ? (
++                  <AgentTypeIcon agentType={chip.icons[index]} size={13} />
++                ) : (
++                  <SquareTerminal className="size-3 text-muted-foreground" />
++                )
++            }))}
++          />
++          {chip.hiddenCount > 0 && <span className={COUNT_CLASS}>+{chip.hiddenCount}</span>}
++        </span>
++      ))}
++      {plan.trailingHidden > 0 && <span className={COUNT_CLASS}>+{plan.trailingHidden}</span>}
++    </span>
++  )
++}
+diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
+new file mode 100644
+index 00000000..c5da04ef
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
+@@ -0,0 +1,43 @@
++import { useCallback } from 'react'
++import { useAppStateValue } from '@/store/retained-views/app-state-view'
++
++/** Live terminal panes of a worktree that host no agent row. */
++export function countOrcaPatchedOpenTerminals(
++  tabs: readonly { id: string }[] | undefined,
++  ptyIdsByTabId: Readonly<Record<string, readonly string[] | undefined>>,
++  agentPaneKeys: readonly string[]
++): number {
++  if (!tabs?.length) {
++    return 0
++  }
++  const agentsByTab = new Map<string, number>()
++  for (const key of agentPaneKeys) {
++    const separator = key.indexOf(':')
++    const tabId = separator > 0 ? key.slice(0, separator) : key
++    agentsByTab.set(tabId, (agentsByTab.get(tabId) ?? 0) + 1)
++  }
++  let count = 0
++  for (const tab of tabs) {
++    const live = ptyIdsByTabId[tab.id]?.length ?? 0
++    count += Math.max(0, live - (agentsByTab.get(tab.id) ?? 0))
++  }
++  return count
++}
++
++/** Orca Patched: open terminals for the agent pill; 0 when the setting is off. */
++export function useOrcaPatchedOpenTerminalCount(worktreeId: string): number {
++  const enabled = useAppStateValue((s) => s.settings?.orcaPatchedAgentSummaryTerminals !== false)
++  return useAppStateValue(
++    useCallback(
++      (s) =>
++        enabled
++          ? countOrcaPatchedOpenTerminals(
++              s.tabsByWorktree[worktreeId],
++              s.ptyIdsByTabId,
++              s.agentStatusByPaneKey.projection.keys(worktreeId)
++            )
++          : 0,
++      [enabled, worktreeId]
++    )
++  )
++}
+diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts
+new file mode 100644
+index 00000000..a11e38ea
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts
+@@ -0,0 +1,95 @@
++import { describe, expect, it } from 'vitest'
++import { countOrcaPatchedOpenTerminals } from './open-terminal-count'
++import { orderSummaryIconTypes, planOrcaPatchedSummaryIcons } from './summary-icon-plan'
++
++const twoCodex = {
++  key: 'done',
++  identities: [{ agentType: 'codex', count: 2 }],
++  baseIconCount: 1
++}
++
++describe('orderSummaryIconTypes', () => {
++  it('puts one of each type first, then the duplicates in turn', () => {
++    expect(
++      orderSummaryIconTypes([
++        { agentType: 'codex', count: 3 },
++        { agentType: 'claude', count: 2 },
++        { agentType: 'gemini', count: 1 }
++      ])
++    ).toEqual(['codex', 'claude', 'gemini', 'codex', 'claude', 'codex'])
++  })
++})
++
++describe('planOrcaPatchedSummaryIcons', () => {
++  it("keeps upstream's unique icons and +N without a width", () => {
++    const plan = planOrcaPatchedSummaryIcons({
++      groups: [twoCodex],
++      terminalCount: 0,
++      availableWidth: null
++    })
++    expect(plan.chips).toEqual([
++      { key: 'done', kind: 'agents', icons: ['codex', 'codex'], iconCount: 1, hiddenCount: 1 }
++    ])
++  })
++
++  it('shows duplicates when they fit', () => {
++    const plan = planOrcaPatchedSummaryIcons({
++      groups: [twoCodex],
++      terminalCount: 0,
++      availableWidth: 200
++    })
++    expect(plan.chips[0]).toMatchObject({ iconCount: 2, hiddenCount: 0 })
++  })
++
++  it('stays unique-first when there is no room', () => {
++    const plan = planOrcaPatchedSummaryIcons({
++      groups: [twoCodex],
++      terminalCount: 0,
++      availableWidth: 40
++    })
++    expect(plan.chips[0]).toMatchObject({ iconCount: 1, hiddenCount: 1 })
++  })
++
++  it('takes turns between clusters as room grows', () => {
++    const groups = [
++      { key: 'working', identities: [{ agentType: 'claude', count: 5 }], baseIconCount: 1 },
++      twoCodex
++    ]
++    const roomy = planOrcaPatchedSummaryIcons({ groups, terminalCount: 0, availableWidth: 1000 })
++    expect(roomy.chips.map((chip) => chip.iconCount)).toEqual([5, 2])
++    // One more icon in each cluster; the second one's icon only replaces its +1.
++    const tight = planOrcaPatchedSummaryIcons({ groups, terminalCount: 0, availableWidth: 130 })
++    expect(tight.chips.map((chip) => [chip.iconCount, chip.hiddenCount])).toEqual([
++      [2, 3],
++      [2, 0]
++    ])
++  })
++
++  it('adds a terminal cluster that grows like the others, and drops it without room', () => {
++    const roomy = planOrcaPatchedSummaryIcons({
++      groups: [twoCodex],
++      terminalCount: 3,
++      availableWidth: 300
++    })
++    expect(roomy.chips.map((chip) => [chip.kind, chip.iconCount, chip.hiddenCount])).toEqual([
++      ['agents', 2, 0],
++      ['terminals', 3, 0]
++    ])
++    const tight = planOrcaPatchedSummaryIcons({
++      groups: [twoCodex],
++      terminalCount: 3,
++      availableWidth: 50
++    })
++    expect(tight.chips.map((chip) => chip.kind)).toEqual(['agents'])
++  })
++})
++
++describe('countOrcaPatchedOpenTerminals', () => {
++  it('counts live panes that host no agent', () => {
++    const tabs = [{ id: 't1' }, { id: 't2' }, { id: 't3' }]
++    const ptys = { t1: ['p1', 'p2'], t2: ['p3'], t3: [] }
++    expect(countOrcaPatchedOpenTerminals(tabs, ptys, ['t1:a', 't2:b'])).toBe(1)
++    expect(countOrcaPatchedOpenTerminals(tabs, ptys, [])).toBe(3)
++    expect(countOrcaPatchedOpenTerminals(undefined, ptys, [])).toBe(0)
++  })
++})
+diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
+new file mode 100644
+index 00000000..ce3a5ad7
+--- /dev/null
++++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
+@@ -0,0 +1,152 @@
++import type { AgentType } from '../../../../../../../shared/agent-status/contracts/agent-status-types'
++
++/** Orca Patched: one state cluster of the compact agent pill, with every agent's type. */
++export type OrcaPatchedSummaryGroupInput = {
++  key: string
++  /** Agent types with their counts, most common first (upstream's identity order). */
++  identities: readonly { agentType: AgentType; count: number }[]
++  /** How many icons upstream shows for this cluster: one per type, at most 3. */
++  baseIconCount: number
++}
++
++export type OrcaPatchedSummaryChip = {
++  key: string
++  kind: 'agents' | 'terminals'
++  /** Agent types to draw, in order; terminals draw `iconCount` terminal glyphs. */
++  icons: readonly AgentType[]
++  iconCount: number
++  hiddenCount: number
++}
++
++// Pixel sizes of the pill's parts (Tailwind classes in CompactAgentSummaryButton).
++const CHIP_PADDING = 8 // px-1
++const CHIP_GAP = 4 // gap-1 between clusters
++const INNER_GAP = 2 // gap-0.5 inside a cluster
++const DOT = 10 // AgentStateDot sm
++const STACK_LEAD = 2 // IconStack pl-0.5
++const FIRST_ICON = 16 // size-4
++const NEXT_ICON = 14 // size-4 with -space-x-0.5
++const COUNT_CHAR = 6 // text-[10px] tabular digits and '+'
++
++/** Unique types first (upstream's icons), then the duplicates, taking turns between types. */
++export function orderSummaryIconTypes(
++  identities: OrcaPatchedSummaryGroupInput['identities']
++): AgentType[] {
++  const remaining = identities.map((identity) => identity.count)
++  const result: AgentType[] = []
++  let added = true
++  while (added) {
++    added = false
++    identities.forEach((identity, index) => {
++      if (remaining[index] > 0) {
++        remaining[index] -= 1
++        result.push(identity.agentType)
++        added = true
++      }
++    })
++  }
++  return result
++}
++
++function chipWidth(chip: OrcaPatchedSummaryChip): number {
++  const lead = chip.kind === 'agents' ? DOT + INNER_GAP : 0
++  const icons = chip.iconCount > 0 ? STACK_LEAD + FIRST_ICON + NEXT_ICON * (chip.iconCount - 1) : 0
++  const count =
++    chip.hiddenCount > 0 ? INNER_GAP + COUNT_CHAR * (String(chip.hiddenCount).length + 1) : 0
++  return CHIP_PADDING + lead + icons + count
++}
++
++function rowWidth(chips: readonly OrcaPatchedSummaryChip[], trailingHidden: number): number {
++  let width = chips.reduce((sum, chip) => sum + chipWidth(chip), 0)
++  width += CHIP_GAP * Math.max(0, chips.length - 1)
++  if (trailingHidden > 0) {
++    width += CHIP_GAP + COUNT_CHAR * (String(trailingHidden).length + 1)
++  }
++  return width
++}
++
++function withIcons(chip: OrcaPatchedSummaryChip, total: number, iconCount: number) {
++  return { ...chip, iconCount, hiddenCount: total - iconCount }
++}
++
++/**
++ * Lays out the collapsed agent pill. Without a width (or with no room to spare) it is upstream's
++ * layout: up to three state clusters, one icon per agent type, the rest as +N. With room, it adds
++ * the duplicate icons one at a time, taking turns between clusters, while they fit. Open terminals
++ * get their own cluster at the end, which is left out when even one glyph does not fit.
++ */
++export function planOrcaPatchedSummaryIcons({
++  groups,
++  terminalCount,
++  availableWidth
++}: {
++  groups: readonly OrcaPatchedSummaryGroupInput[]
++  terminalCount: number
++  availableWidth: number | null
++}): { chips: OrcaPatchedSummaryChip[]; trailingHidden: number } {
++  const visible = groups.slice(0, 3)
++  const trailingHidden = groups
++    .slice(visible.length)
++    .reduce((sum, group) => sum + group.identities.reduce((n, item) => n + item.count, 0), 0)
++  const totals: number[] = []
++  let chips: OrcaPatchedSummaryChip[] = visible.map((group) => {
++    const icons = orderSummaryIconTypes(group.identities)
++    const iconCount = Math.min(group.baseIconCount, icons.length)
++    totals.push(icons.length)
++    return {
++      key: group.key,
++      kind: 'agents',
++      icons,
++      iconCount,
++      hiddenCount: icons.length - iconCount
++    }
++  })
++  if (terminalCount > 0) {
++    const terminalChip: OrcaPatchedSummaryChip = {
++      key: 'orca-patched-terminals',
++      kind: 'terminals',
++      icons: [],
++      iconCount: 1,
++      hiddenCount: terminalCount - 1
++    }
++    const withTerminals = [...chips, terminalChip]
++    if (availableWidth === null || rowWidth(withTerminals, trailingHidden) <= availableWidth) {
++      chips = withTerminals
++      totals.push(terminalCount)
++    }
++  }
++  if (availableWidth === null) {
++    return { chips, trailingHidden }
++  }
++  let grew = true
++  while (grew) {
++    grew = false
++    for (let index = 0; index < chips.length; index++) {
++      const chip = chips[index]
++      if (chip.iconCount >= totals[index]) {
++        continue
++      }
++      const next = chips.slice()
++      next[index] = withIcons(chip, totals[index], chip.iconCount + 1)
++      if (rowWidth(next, trailingHidden) <= availableWidth) {
++        chips = next
++        grew = true
++      }
++    }
++  }
++  return { chips, trailingHidden }
++}
++
++/** Agent types with counts, most common first, ties in first-seen order (upstream's icon order). */
++export function summarizeOrcaPatchedIdentities(
++  agents: readonly { agentType: AgentType }[]
++): { agentType: AgentType; count: number }[] {
++  const counts = new Map<AgentType, number>()
++  for (const agent of agents) {
++    counts.set(agent.agentType, (counts.get(agent.agentType) ?? 0) + 1)
++  }
++  // Map keeps first-seen order and sort is stable, so ties keep it.
++  return [...counts]
++    .map(([agentType, count]) => ({ agentType, count }))
++    .sort((a, b) => b.count - a.count)
++}
+diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
+index d829e2bb..dca0db04 100644
+--- a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
++++ b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
+@@ -5,6 +5,7 @@ import { recomputeOn } from '@/lib/recompute-on'
+ import { useAgentPresentation } from './useWorktreeAgentRows'
+ import { createRootsUnreadSelector } from './worktree-card-agent-ack-inputs'
+ import { CompactAgentSummaryButton } from './worktree-card-compact-agents'
++import { useOrcaPatchedOpenTerminalCount } from './orca-patched/open-terminal-count'
+ 
+ /** The compact pill over a card's root agents, from keyed groups unless rows must regroup. */
+ export function KeyedSummary({
+@@ -50,8 +51,10 @@ export function KeyedSummary({
+       ),
+     [revision, perRow, projection, roots]
+   )
++  const orcaPatchedTerminalCount = useOrcaPatchedOpenTerminalCount(worktreeId)
+   return (
+     <CompactAgentSummaryButton
++      orcaPatchedTerminalCount={orcaPatchedTerminalCount}
+       agents={rootRows}
+       groups={rootRows ? undefined : groups}
+       unreadByPaneKey={unreadByPaneKey}
+diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
+index d7f36bb9..6e14de70 100644
+--- a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
++++ b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
+@@ -2,10 +2,7 @@ import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/a
+ import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
+ import React, { useCallback, useState } from 'react'
+ import { ChevronDown } from 'lucide-react'
+-import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
+-import { IconStack } from '@/components/IconStack'
+ import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
+-import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+ import { cn } from '@/lib/class-names'
+ import {
+   buildSummaryAgentGroups,
+@@ -18,6 +15,8 @@ import {
+   summarizeAgents
+ } from './worktree-card-agent-summary'
+ import { useTranslate } from '@/i18n/use-translate'
++import { OrcaPatchedSummaryIcons } from './orca-patched/OrcaPatchedSummaryIcons'
++import { summarizeOrcaPatchedIdentities } from './orca-patched/summary-icon-plan'
+ 
+ import './worktree-card-compact-agent-row'
+ 
+@@ -35,6 +34,8 @@ type CompactAgentSummaryButtonProps = {
+   expanded: boolean
+   onToggle: () => void
+   unreadByPaneKey?: Readonly<Record<string, boolean>>
++  /** Orca Patched: open terminals the collapsed pill also shows. */
++  orcaPatchedTerminalCount?: number
+ }
+ 
+ type CompactAgentExpansionProps = {
+@@ -89,7 +90,8 @@ export function CompactAgentSummaryButton({
+   subjectLabel,
+   expanded,
+   onToggle,
+-  unreadByPaneKey
++  unreadByPaneKey,
++  orcaPatchedTerminalCount = 0
+ }: CompactAgentSummaryButtonProps): React.JSX.Element {
+   const t = useTranslate()
+   const isUnread = unreadByPaneKey
+@@ -101,7 +103,7 @@ export function CompactAgentSummaryButton({
+       state: group.state,
+       count: group.agents.length,
+       icons: selectSummaryGroupIconAgents(group.agents, 3),
+-      identities: []
++      identities: summarizeOrcaPatchedIdentities(group.agents)
+     }))
+   const summary = !precomputedGroups
+     ? summarizeAgents(agents, subjectLabel, t)
+@@ -121,10 +123,6 @@ export function CompactAgentSummaryButton({
+           defaultValue_one: '{{count}} unread'
+         })
+       : ''
+-  const visibleGroups = groups.slice(0, 3)
+-  const hiddenGroupAgentCount = groups
+-    .slice(visibleGroups.length)
+-    .reduce((count, group) => count + group.count, 0)
+   const agentIdentitySummary = !precomputedGroups
+     ? summarizeAgentIdentities(agents, t)
+     : groups
+@@ -193,39 +191,7 @@ export function CompactAgentSummaryButton({
+           {subjectLabel}
+         </span>
+       ) : (
+-        <>
+-          <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden" aria-hidden>
+-            {visibleGroups.map((group) => {
+-              const iconAgents = group.icons
+-              const hiddenIconCount = Math.max(0, group.count - iconAgents.length)
+-              return (
+-                <span
+-                  key={group.state}
+-                  className="inline-flex min-w-0 shrink-0 items-center gap-0.5 rounded-sm bg-worktree-sidebar/70 px-1 py-0.5"
+-                >
+-                  <AgentStateDot state={group.state} size="sm" tooltipSide="right" />
+-                  {/* Overlap identities only within the same status cluster to save width. */}
+-                  <IconStack
+-                    items={iconAgents.map((agent) => ({
+-                      key: agent.paneKey,
+-                      icon: <AgentTypeIcon agentType={agent.agentType} size={13} />
+-                    }))}
+-                  />
+-                  {hiddenIconCount > 0 && (
+-                    <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+-                      +{hiddenIconCount}
+-                    </span>
+-                  )}
+-                </span>
+-              )
+-            })}
+-          </span>
+-          {hiddenGroupAgentCount > 0 && (
+-            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+-              +{hiddenGroupAgentCount}
+-            </span>
+-          )}
+-        </>
++        <OrcaPatchedSummaryIcons groups={groups} terminalCount={orcaPatchedTerminalCount} />
+       )}
+       <ChevronDown
+         className={cn(
+diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
+index b11a2539..4bd57015 100644
+--- a/src/shared/settings/orca-patched-settings-types.ts
++++ b/src/shared/settings/orca-patched-settings-types.ts
+@@ -22,6 +22,8 @@ export type OrcaPatchedSettings = {
+   orcaPatchedIdleRecords?: OrcaPatchedIdleRecords
+   /** Classic cards hide the branch line when it repeats the card's title. Absent means on. */
+   orcaPatchedHideMatchingBranch?: boolean
++  /** The collapsed agent summary on a card also shows the open terminals. Absent means on. */
++  orcaPatchedAgentSummaryTerminals?: boolean
+ }
+ 
+ /** When the user moved something to Idle by hand, and when they last took it out. */
