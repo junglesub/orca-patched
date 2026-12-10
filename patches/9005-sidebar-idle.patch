@@ -97,7 +97,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/shared/sidebar-list/orca-patched/idle.ts
 
 diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-index 7ce93cfd..5aeea32b 100644
+index 7ce93cfdd6..5aeea32ba9 100644
 --- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 +++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 @@ -6,7 +6,12 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
@@ -234,7 +234,7 @@ index 7ce93cfd..5aeea32b 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
-index 001de1fb..a76848fd 100644
+index 70b686809a..7fa078b28f 100644
 --- a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 @@ -18,6 +18,7 @@ import { WorktreeStatusMenuItems } from '../../workspace-status/presentation/Wor
@@ -242,10 +242,10 @@ index 001de1fb..a76848fd 100644
  import { WorktreeContextMenuOverlays } from './WorktreeContextMenuOverlays'
  import { WorktreeNotificationMuteMenuItem } from './WorktreeNotificationMuteMenuItem'
 +import { OrcaPatchedWorktreeIdleMenuItem } from '../../worktree-list/orca-patched/IdleMenuItems'
- import { WslMoveFolderWorkspaceMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
- import { WorktreeContextMenuDeleteItems } from './WorktreeContextMenuDeleteItems'
  import {
-@@ -63,6 +64,7 @@ export function WorktreeContextMenuPopup({
+   WslMoveFolderWorkspaceMenuItem,
+   WslMoveProjectMenuItem
+@@ -66,6 +67,7 @@ export function WorktreeContextMenuPopup({
      hasAnyContextLineage,
      isDeleting,
      isMultiContext,
@@ -253,7 +253,7 @@ index 001de1fb..a76848fd 100644
      lineageDescendantCount,
      menuOpen,
      menuPoint,
-@@ -183,6 +185,12 @@ export function WorktreeContextMenuPopup({
+@@ -186,6 +188,12 @@ export function WorktreeContextMenuPopup({
                </DropdownMenuItem>
              </>
            )}
@@ -267,7 +267,7 @@ index 001de1fb..a76848fd 100644
              contextWorkspaceStatus={contextWorkspaceStatus}
              deletingContext={deletingContext}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx b/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
-index 1414198c..23c7a25f 100644
+index 1414198c06..23c7a25f04 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
 @@ -9,7 +9,6 @@ import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status
@@ -344,7 +344,7 @@ index 1414198c..23c7a25f 100644
                      aria-hidden="true"
                      showTooltip={false}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts b/src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts
-index aff834bc..b7864919 100644
+index aff834bc33..b78649195f 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts
 +++ b/src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts
 @@ -151,7 +151,8 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
@@ -358,7 +358,7 @@ index aff834bc..b7864919 100644
      env: { projectGroups: card.hasProjectGroups }
    }
 diff --git a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
-index ac74265a..1fb2e1c3 100644
+index ac74265aca..1fb2e1c378 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 +++ b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 @@ -16,7 +16,7 @@
@@ -371,7 +371,7 @@ index ac74265a..1fb2e1c3 100644
      "folderInMeta": "vars.v1 ? vars.metaRow && options.show.branch && vars.folder && ws.identity != null : !vars.v2 && vars.folder",
      "conflict": "git.conflictOperation == 'cherry-pick'",
 diff --git a/src/renderer/src/components/sidebar/worktree-list/drag/groups.ts b/src/renderer/src/components/sidebar/worktree-list/drag/groups.ts
-index 7b5a3459..3897419d 100644
+index 7b5a34592f..3897419db7 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/drag/groups.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/drag/groups.ts
 @@ -27,6 +27,7 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
@@ -383,7 +383,7 @@ index 7b5a3459..3897419d 100644
        row.type === 'new-external-worktrees-inbox' ||
        row.type === 'pending-creation' ||
 diff --git a/src/renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units.ts b/src/renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units.ts
-index 3cf0ee9a..a89ea799 100644
+index 3cf0ee9a99..a89ea79986 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units.ts
 @@ -21,6 +21,7 @@ type WorktreeDragUnitRow =
@@ -403,7 +403,7 @@ index 3cf0ee9a..a89ea799 100644
        row.type === 'new-external-worktrees-inbox' ||
        row.type === 'pending-creation' ||
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
-index a608f32b..48261484 100644
+index a608f32be2..482614840f 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
 @@ -57,6 +57,8 @@ import {
@@ -425,7 +425,7 @@ index a608f32b..48261484 100644
    const repoMap = useRepoMap()
    const worktreeMap = useWorktreeMap()
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts b/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts
-index cb72dc01..73614978 100644
+index cb72dc01dc..7361497857 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts
 @@ -4,6 +4,9 @@ import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts
@@ -439,7 +439,7 @@ index cb72dc01..73614978 100644
      return `host:${row.hostId}`
    }
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
-index dc02ef55..9c8fdc47 100644
+index dc02ef558b..9c8fdc4778 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
 @@ -27,6 +27,8 @@ import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
@@ -470,7 +470,7 @@ index dc02ef55..9c8fdc47 100644
    // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
    const hostScoped =
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
-index 583c1131..a40238b5 100644
+index 583c11318d..a40238b513 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 @@ -15,6 +15,8 @@ import {
@@ -518,7 +518,7 @@ index 583c1131..a40238b5 100644
      () => orderHostSectionOptions(hostOptions, workspaceHostOrder),
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
 new file mode 100644
-index 00000000..c741a357
+index 0000000000..c741a35724
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
 @@ -0,0 +1,104 @@
@@ -628,7 +628,7 @@ index 00000000..c741a357
 +})
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx
 new file mode 100644
-index 00000000..28a212e2
+index 0000000000..28a212e202
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx
 @@ -0,0 +1,193 @@
@@ -827,7 +827,7 @@ index 00000000..28a212e2
 +}
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleStatusIcon.tsx b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleStatusIcon.tsx
 new file mode 100644
-index 00000000..ed792ebd
+index 0000000000..ed792ebd54
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleStatusIcon.tsx
 @@ -0,0 +1,45 @@
@@ -878,7 +878,7 @@ index 00000000..ed792ebd
 +}
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-auto-sleep.test.ts b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-auto-sleep.test.ts
 new file mode 100644
-index 00000000..2876adc9
+index 0000000000..2876adc999
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-auto-sleep.test.ts
 @@ -0,0 +1,56 @@
@@ -940,7 +940,7 @@ index 00000000..2876adc9
 +})
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-auto-sleep.ts b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-auto-sleep.ts
 new file mode 100644
-index 00000000..07a4d8ed
+index 0000000000..07a4d8ed43
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-auto-sleep.ts
 @@ -0,0 +1,63 @@
@@ -1009,7 +1009,7 @@ index 00000000..07a4d8ed
 +}
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-motion.ts b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-motion.ts
 new file mode 100644
-index 00000000..585dd303
+index 0000000000..585dd3033c
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-motion.ts
 @@ -0,0 +1,65 @@
@@ -1080,7 +1080,7 @@ index 00000000..585dd303
 +}
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts
 new file mode 100644
-index 00000000..17ded268
+index 0000000000..17ded26836
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle-state.ts
 @@ -0,0 +1,283 @@
@@ -1369,7 +1369,7 @@ index 00000000..17ded268
 +}
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle.css b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle.css
 new file mode 100644
-index 00000000..54099531
+index 0000000000..54099531e4
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/worktree-list/orca-patched/idle.css
 @@ -0,0 +1,31 @@
@@ -1405,7 +1405,7 @@ index 00000000..54099531
 +  opacity: 0;
 +}
 diff --git a/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-golden-serialize.test-fixture.ts b/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-golden-serialize.test-fixture.ts
-index 5d10b744..c5b52560 100644
+index 5d10b744be..c5b5256003 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-golden-serialize.test-fixture.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-golden-serialize.test-fixture.ts
 @@ -45,6 +45,13 @@ export function serializeSidebarRow(
@@ -1423,7 +1423,7 @@ index 5d10b744..c5b52560 100644
        return line('HOST', [
          field('key', row.key),
 diff --git a/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-parity.test-fixture.ts b/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-parity.test-fixture.ts
-index 9057aff5..cd7eea82 100644
+index 9057aff5b3..cd7eea821b 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-parity.test-fixture.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/parity/sidebar-list-parity.test-fixture.ts
 @@ -309,6 +309,8 @@ export function projectParityRows(
@@ -1436,7 +1436,7 @@ index 9057aff5..cd7eea82 100644
        case 'imported-worktrees-card':
        case 'new-external-worktrees-inbox':
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
-index b1575013..c654ddc0 100644
+index b157501331..c654ddc0a7 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
 @@ -34,6 +34,7 @@ import {
@@ -1456,7 +1456,7 @@ index b1575013..c654ddc0 100644
          onSelect={() =>
            void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
-index 6d619bf4..4202b3cb 100644
+index e819bbed11..750dbbcbf2 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
 @@ -14,6 +14,7 @@ import type {
@@ -1557,7 +1557,7 @@ index 6d619bf4..4202b3cb 100644
  })
  
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
-index ec959829..3805ab4b 100644
+index ec95982996..3805ab4b49 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
 @@ -36,6 +36,10 @@ import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
@@ -1600,7 +1600,7 @@ index ec959829..3805ab4b 100644
      </>
    )
 diff --git a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
-index a37127c3..cf0eee54 100644
+index a37127c35e..cf0eee54b2 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
 @@ -12,6 +12,7 @@ const SECONDARY_GROUP_HEADER_TOP_MARGIN = 4
@@ -1622,7 +1622,7 @@ index a37127c3..cf0eee54 100644
      return FOLDER_WORKSPACE_ROW_HEIGHT
    }
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
-index 2126fa13..162df2ef 100644
+index 2126fa13a3..162df2ef87 100644
 --- a/src/shared/settings/orca-patched-settings-types.ts
 +++ b/src/shared/settings/orca-patched-settings-types.ts
 @@ -8,4 +8,28 @@ export type OrcaPatchedSettings = {
@@ -1655,7 +1655,7 @@ index 2126fa13..162df2ef 100644
 +  worktrees?: Record<string, OrcaPatchedIdleRecord>
  }
 diff --git a/src/shared/sidebar-list/hosts/host-section-rows.ts b/src/shared/sidebar-list/hosts/host-section-rows.ts
-index 29343522..18d6f846 100644
+index 293435221a..18d6f8465e 100644
 --- a/src/shared/sidebar-list/hosts/host-section-rows.ts
 +++ b/src/shared/sidebar-list/hosts/host-section-rows.ts
 @@ -75,6 +75,8 @@ function getRowHostId(row: Row, defaultHostId: ExecutionHostId): ExecutionHostId
@@ -1669,7 +1669,7 @@ index 29343522..18d6f846 100644
  
 diff --git a/src/shared/sidebar-list/orca-patched/idle-rows.ts b/src/shared/sidebar-list/orca-patched/idle-rows.ts
 new file mode 100644
-index 00000000..7dd2b8cb
+index 0000000000..7dd2b8cb96
 --- /dev/null
 +++ b/src/shared/sidebar-list/orca-patched/idle-rows.ts
 @@ -0,0 +1,322 @@
@@ -1997,7 +1997,7 @@ index 00000000..7dd2b8cb
 +}
 diff --git a/src/shared/sidebar-list/orca-patched/idle.test.ts b/src/shared/sidebar-list/orca-patched/idle.test.ts
 new file mode 100644
-index 00000000..67c81044
+index 0000000000..67c81044ed
 --- /dev/null
 +++ b/src/shared/sidebar-list/orca-patched/idle.test.ts
 @@ -0,0 +1,268 @@
@@ -2271,7 +2271,7 @@ index 00000000..67c81044
 +})
 diff --git a/src/shared/sidebar-list/orca-patched/idle.ts b/src/shared/sidebar-list/orca-patched/idle.ts
 new file mode 100644
-index 00000000..75beacfe
+index 0000000000..75beacfe22
 --- /dev/null
 +++ b/src/shared/sidebar-list/orca-patched/idle.ts
 @@ -0,0 +1,197 @@
@@ -2473,7 +2473,7 @@ index 00000000..75beacfe
 +  return { ...records, [kind]: next }
 +}
 diff --git a/src/shared/sidebar-list/row-types.ts b/src/shared/sidebar-list/row-types.ts
-index 16d1e17b..0cfbc7fa 100644
+index 16d1e17b5f..0cfbc7fa49 100644
 --- a/src/shared/sidebar-list/row-types.ts
 +++ b/src/shared/sidebar-list/row-types.ts
 @@ -134,7 +134,21 @@ export type FolderWorkspaceRow = {
@@ -2499,7 +2499,7 @@ index 16d1e17b..0cfbc7fa 100644
    | WorktreeRow
    | ImportedWorktreesCardRow
 diff --git a/src/shared/workspace-cards/workspace-card-facts.ts b/src/shared/workspace-cards/workspace-card-facts.ts
-index ab6a3bea..f20f647f 100644
+index ab6a3bea0d..f20f647f5e 100644
 --- a/src/shared/workspace-cards/workspace-card-facts.ts
 +++ b/src/shared/workspace-cards/workspace-card-facts.ts
 @@ -108,6 +108,8 @@ export type WorkspaceCardFacts = {

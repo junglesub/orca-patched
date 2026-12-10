@@ -49,7 +49,7 @@ scrolling list.
  create mode 100644 src/shared/settings/orca-patched-settings-types.ts
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
-index 633482541..9d723a9b6 100644
+index 6334825416..9d723a9b6c 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
 @@ -13,6 +13,7 @@ import { SectionHeader } from './section-header'
@@ -183,7 +183,7 @@ index 633482541..9d723a9b6 100644
    )
  }
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
-index bd9e51343..71f373312 100644
+index bd9e51343a..71f3733128 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
 @@ -14,6 +14,7 @@ import {
@@ -282,7 +282,7 @@ index bd9e51343..71f373312 100644
      </>
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
 new file mode 100644
-index 000000000..7a4acd7d6
+index 0000000000..7a4acd7d6d
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
 @@ -0,0 +1,16 @@
@@ -304,7 +304,7 @@ index 000000000..7a4acd7d6
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
 new file mode 100644
-index 000000000..878073965
+index 0000000000..878073965d
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
 @@ -0,0 +1,35 @@
@@ -345,7 +345,7 @@ index 000000000..878073965
 +})
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
 new file mode 100644
-index 000000000..33e0dec1c
+index 0000000000..33e0dec1cc
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
 @@ -0,0 +1,118 @@
@@ -469,7 +469,7 @@ index 000000000..33e0dec1c
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-menu-item.tsx b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-menu-item.tsx
 new file mode 100644
-index 000000000..66c7d3c96
+index 0000000000..66c7d3c963
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-menu-item.tsx
 @@ -0,0 +1,30 @@
@@ -505,7 +505,7 @@ index 000000000..66c7d3c96
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx
 new file mode 100644
-index 000000000..f312e4709
+index 0000000000..f312e4709e
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx
 @@ -0,0 +1,85 @@
@@ -596,7 +596,7 @@ index 000000000..f312e4709
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx
 new file mode 100644
-index 000000000..d4e435893
+index 0000000000..d4e435893b
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout.tsx
 @@ -0,0 +1,210 @@
@@ -811,7 +811,7 @@ index 000000000..d4e435893
 +export { OrcaPatchedSection, OrcaPatchedSectionBody } from './section-layout-parts'
 +export { useOrcaPatchedFixedSections } from './section-layout-context'
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
-index 1b886f054..6652c1dc3 100644
+index 1b886f0546..6652c1dc39 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
 @@ -15,6 +15,7 @@ import { useTranslate } from '@/i18n/use-translate'
@@ -836,7 +836,7 @@ index 1b886f054..6652c1dc3 100644
                <>
                  <DropdownMenuSeparator />
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
-index e492fb95a..5385476d5 100644
+index e492fb95ae..5385476d59 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
 @@ -14,14 +14,21 @@ import { useTranslate } from '@/i18n/use-translate'
@@ -1182,7 +1182,7 @@ index e492fb95a..5385476d5 100644
          <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
        ) : null}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-index 0efd65abb..a467b4b4c 100644
+index 0efd65abb7..a467b4b4c7 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 @@ -239,6 +239,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
@@ -1194,18 +1194,18 @@ index 0efd65abb..a467b4b4c 100644
            )}
          </div>
 diff --git a/src/renderer/src/components/settings/general/GeneralPane.tsx b/src/renderer/src/components/settings/general/GeneralPane.tsx
-index 59831b073..e7a1029ea 100644
+index b1359ab2c1..39a97690b2 100644
 --- a/src/renderer/src/components/settings/general/GeneralPane.tsx
 +++ b/src/renderer/src/components/settings/general/GeneralPane.tsx
-@@ -29,6 +29,7 @@ import { useTranslate } from '@/i18n/use-translate'
- import { DefaultWindowsProjectRuntimeSetting } from './project-runtime/DefaultWindowsProjectRuntimeSetting'
+@@ -34,6 +34,7 @@ import {
+ } from './DefaultWorktreeHostSetting'
  import { SettingsGroup } from '../section-layout/SettingsGroup'
  import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
 +import { OrcaPatchedSettingsSection } from '../orca-patched/OrcaPatchedSettings'
  import { GeneralSearchResults } from './GeneralSearchResults'
  import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
  import { useOpenInMenuDraft } from './OpenInMenuSetting'
-@@ -156,6 +157,11 @@ function GeneralRootSettings({
+@@ -165,6 +166,11 @@ function GeneralRootSettings({
    }
    return (
      <>
@@ -1219,7 +1219,7 @@ index 59831b073..e7a1029ea 100644
            <RecentTabOrderControl
 diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 new file mode 100644
-index 000000000..7ce93cfdd
+index 0000000000..7ce93cfdd6
 --- /dev/null
 +++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 @@ -0,0 +1,77 @@
@@ -1301,7 +1301,7 @@ index 000000000..7ce93cfdd
 +  )
 +}
 diff --git a/src/shared/settings/global-settings-base.ts b/src/shared/settings/global-settings-base.ts
-index 2b46f242b..c7db5c707 100644
+index 3d411af46a..bb3b7e104c 100644
 --- a/src/shared/settings/global-settings-base.ts
 +++ b/src/shared/settings/global-settings-base.ts
 @@ -37,6 +37,7 @@ import type { SshRemoteControlSettings } from '../remote-runtime/ssh/ssh-remote-
@@ -1312,7 +1312,7 @@ index 2b46f242b..c7db5c707 100644
  import type { WorkspaceBoardRolloutSettings } from './workspace-board-availability'
  import type { WorkspaceCleanupPolicySettings } from '../workspace-cleanup/workspace-cleanup-policy'
  import type { PRAutoRefreshSettings } from '../source-control/hosted-review/review-refresh-policy'
-@@ -112,6 +113,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
+@@ -114,6 +115,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
    ManagedAccountNameSettings &
    NewTabMenuSettings &
    UiLanguageSettings &
@@ -1322,7 +1322,7 @@ index 2b46f242b..c7db5c707 100644
    WorkspaceBoardRolloutSettings &
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
 new file mode 100644
-index 000000000..2126fa13a
+index 0000000000..2126fa13a3
 --- /dev/null
 +++ b/src/shared/settings/orca-patched-settings-types.ts
 @@ -0,0 +1,11 @@

@@ -37,7 +37,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index 6f446dea7..1ff758fdc 100644
+index 5063341c0e..9b0fc86d8d 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
 @@ -144,6 +144,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
@@ -49,7 +49,7 @@ index 6f446dea7..1ff758fdc 100644
  const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
  const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
  const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
-@@ -843,9 +845,9 @@ module.exports = {
+@@ -842,9 +844,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -61,7 +61,7 @@ index 6f446dea7..1ff758fdc 100644
      extraResources: [
        ...commonExtraResources,
        ...createPlatformRustHelperResources('win32'),
-@@ -1097,8 +1099,9 @@ module.exports = {
+@@ -1096,8 +1098,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -74,7 +74,7 @@ index 6f446dea7..1ff758fdc 100644
      releaseType: devChannelRepo ? 'prerelease' : 'draft',
      ...getWindowsUpdateChannelPublishOptions()
 diff --git a/src/main/updater/electron-updater-loader.ts b/src/main/updater/electron-updater-loader.ts
-index f1ee45359..07d927fa8 100644
+index f1ee453591..07d927fa84 100644
 --- a/src/main/updater/electron-updater-loader.ts
 +++ b/src/main/updater/electron-updater-loader.ts
 @@ -1,8 +1,33 @@
@@ -113,7 +113,7 @@ index f1ee45359..07d927fa8 100644
 +  return updater
  }
 diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
-index 339963c74..d0b3ab91c 100644
+index 339963c749..d0b3ab91ca 100644
 --- a/src/main/updater/lifecycle/updater-setup.ts
 +++ b/src/main/updater/lifecycle/updater-setup.ts
 @@ -1,6 +1,7 @@
@@ -136,7 +136,7 @@ index 339963c74..d0b3ab91c 100644
      }
      if (this.autoUpdaterInitialized) {
 diff --git a/src/main/updater/releases/remote-server-release-policy.test.ts b/src/main/updater/releases/remote-server-release-policy.test.ts
-index 671098058..56576a834 100644
+index 6710980585..56576a834a 100644
 --- a/src/main/updater/releases/remote-server-release-policy.test.ts
 +++ b/src/main/updater/releases/remote-server-release-policy.test.ts
 @@ -311,7 +311,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
@@ -149,7 +149,7 @@ index 671098058..56576a834 100644
              })
            }
 diff --git a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
-index 74ae898b0..d02f49edf 100644
+index 74ae898b01..d02f49edfe 100644
 --- a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 +++ b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 @@ -10,7 +10,7 @@ vi.mock('electron', () => ({ net: { fetch: netFetchMock, request: netRequestMock
@@ -162,7 +162,7 @@ index 74ae898b0..d02f49edf 100644
  
  const LEGS = [
 diff --git a/src/main/updater/releases/updater-fallback.ts b/src/main/updater/releases/updater-fallback.ts
-index 58213afb6..ee7c09d22 100644
+index 58213afb62..ee7c09d22c 100644
 --- a/src/main/updater/releases/updater-fallback.ts
 +++ b/src/main/updater/releases/updater-fallback.ts
 @@ -5,6 +5,7 @@ import {
@@ -189,7 +189,7 @@ index 58213afb6..ee7c09d22 100644
  export const isValidVersion = isValidAppVersion
 diff --git a/src/main/updater/releases/updater-fork-revision.test.ts b/src/main/updater/releases/updater-fork-revision.test.ts
 new file mode 100644
-index 000000000..1fe3ce9a8
+index 0000000000..1fe3ce9a8d
 --- /dev/null
 +++ b/src/main/updater/releases/updater-fork-revision.test.ts
 @@ -0,0 +1,48 @@
@@ -243,7 +243,7 @@ index 000000000..1fe3ce9a8
 +})
 diff --git a/src/main/updater/releases/updater-fork-revision.ts b/src/main/updater/releases/updater-fork-revision.ts
 new file mode 100644
-index 000000000..639cfdb8b
+index 0000000000..639cfdb8ba
 --- /dev/null
 +++ b/src/main/updater/releases/updater-fork-revision.ts
 @@ -0,0 +1,25 @@
@@ -273,7 +273,7 @@ index 000000000..639cfdb8b
 +  )
 +}
 diff --git a/src/main/updater/releases/updater-latest-stable-release.ts b/src/main/updater/releases/updater-latest-stable-release.ts
-index 50c26d4b8..8a3fe0d2a 100644
+index 50c26d4b84..8a3fe0d2ae 100644
 --- a/src/main/updater/releases/updater-latest-stable-release.ts
 +++ b/src/main/updater/releases/updater-latest-stable-release.ts
 @@ -1,5 +1,8 @@
@@ -306,7 +306,7 @@ index 50c26d4b8..8a3fe0d2a 100644
          return null
        }
 diff --git a/src/main/updater/releases/updater-release-feed-fetch.test.ts b/src/main/updater/releases/updater-release-feed-fetch.test.ts
-index a122e5d8f..3a3c01c53 100644
+index a122e5d8fe..3a3c01c53c 100644
 --- a/src/main/updater/releases/updater-release-feed-fetch.test.ts
 +++ b/src/main/updater/releases/updater-release-feed-fetch.test.ts
 @@ -6,7 +6,7 @@ vi.mock('electron', () => ({ net: { fetch: netFetchMock } }))
@@ -319,7 +319,7 @@ index a122e5d8f..3a3c01c53 100644
  
  const FEED = ['<feed>', ENTRY, '</feed>']
 diff --git a/src/main/updater/releases/updater-release-feed-fetch.ts b/src/main/updater/releases/updater-release-feed-fetch.ts
-index 322419270..6d899fe08 100644
+index 322419270c..6d899fe086 100644
 --- a/src/main/updater/releases/updater-release-feed-fetch.ts
 +++ b/src/main/updater/releases/updater-release-feed-fetch.ts
 @@ -1,13 +1,17 @@
@@ -368,7 +368,7 @@ index 322419270..6d899fe08 100644
        continue
      }
 diff --git a/src/main/updater/releases/updater-release-readiness.ts b/src/main/updater/releases/updater-release-readiness.ts
-index 0827ed19c..d4cc83c17 100644
+index 0827ed19c6..d4cc83c17f 100644
 --- a/src/main/updater/releases/updater-release-readiness.ts
 +++ b/src/main/updater/releases/updater-release-readiness.ts
 @@ -1,6 +1,7 @@
@@ -389,7 +389,7 @@ index 0827ed19c..d4cc83c17 100644
  
  export function getReleaseDownloadUrl(tag: string): string {
 diff --git a/src/shared/updater/release-channel.test.ts b/src/shared/updater/release-channel.test.ts
-index 86ffe0ecf..e00b6d5c4 100644
+index 86ffe0ecff..e00b6d5c4b 100644
 --- a/src/shared/updater/release-channel.test.ts
 +++ b/src/shared/updater/release-channel.test.ts
 @@ -1,6 +1,6 @@
@@ -410,7 +410,7 @@ index 86ffe0ecf..e00b6d5c4 100644
  
    it('still classifies the remaining dev channels', () => {
 diff --git a/src/shared/updater/release-channel.ts b/src/shared/updater/release-channel.ts
-index 011bc877e..5f426c80c 100644
+index 011bc877e2..5f426c80ca 100644
 --- a/src/shared/updater/release-channel.ts
 +++ b/src/shared/updater/release-channel.ts
 @@ -15,6 +15,8 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> =

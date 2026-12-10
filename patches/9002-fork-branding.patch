@@ -17,7 +17,7 @@ release workflow, so no image files live in this patch.
  5 files changed, 36 insertions(+), 7 deletions(-)
 
 diff --git a/src/main/menu/gpu-acceleration-about-panel.ts b/src/main/menu/gpu-acceleration-about-panel.ts
-index f6170412e..735d429bf 100644
+index f6170412e9..735d429bfe 100644
 --- a/src/main/menu/gpu-acceleration-about-panel.ts
 +++ b/src/main/menu/gpu-acceleration-about-panel.ts
 @@ -44,9 +44,12 @@ export function createGpuAccelerationAboutPanelOptions({
@@ -36,7 +36,7 @@ index f6170412e..735d429bf 100644
    }
  }
 diff --git a/src/main/menu/register-app-menu.ts b/src/main/menu/register-app-menu.ts
-index 42082eb00..c82335c5c 100644
+index 42082eb00a..c82335c5cd 100644
 --- a/src/main/menu/register-app-menu.ts
 +++ b/src/main/menu/register-app-menu.ts
 @@ -132,7 +132,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
@@ -58,7 +58,7 @@ index 42082eb00..c82335c5c 100644
            ] satisfies Electron.MenuItemConstructorOptions[]))
      ]
 diff --git a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
-index 3170b4668..39427588d 100644
+index 86aaf248a5..ec6db59edc 100644
 --- a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
 +++ b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
 @@ -149,6 +149,10 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
@@ -73,10 +73,10 @@ index 3170b4668..39427588d 100644
                <TooltipTrigger asChild>
                  <button
 diff --git a/src/renderer/src/assets/main.css b/src/renderer/src/assets/main.css
-index 4cbca07c2..ffb0711fa 100644
+index 0703ec5847..e9fc1f93a7 100644
 --- a/src/renderer/src/assets/main.css
 +++ b/src/renderer/src/assets/main.css
-@@ -2398,6 +2398,26 @@ html.native-shell .app-layout {
+@@ -2560,6 +2560,26 @@ html.native-shell .app-layout {
    opacity: 0.75;
  }
  
@@ -104,7 +104,7 @@ index 4cbca07c2..ffb0711fa 100644
  :root:not(.dark) .titlebar-logo {
    filter: invert(1);
 diff --git a/src/renderer/src/components/settings/updates/UpdateStatusRow.tsx b/src/renderer/src/components/settings/updates/UpdateStatusRow.tsx
-index 0ad745e03..da9a2aff9 100644
+index 0ad745e03d..da9a2aff9e 100644
 --- a/src/renderer/src/components/settings/updates/UpdateStatusRow.tsx
 +++ b/src/renderer/src/components/settings/updates/UpdateStatusRow.tsx
 @@ -160,10 +160,12 @@ export function UpdateStatusRow({

@@ -35,7 +35,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
 
 diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-index 5aeea32b..10d24b5f 100644
+index 5aeea32ba9..10d24b5fd1 100644
 --- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 +++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 @@ -74,13 +74,27 @@ const MATCHING_BRANCH: SettingsSearchEntry = {
@@ -93,7 +93,7 @@ index 5aeea32b..10d24b5f 100644
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
 new file mode 100644
-index 00000000..782db85c
+index 0000000000..782db85cf1
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
 @@ -0,0 +1,77 @@
@@ -176,7 +176,7 @@ index 00000000..782db85c
 +}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
 new file mode 100644
-index 00000000..c5da04ef
+index 0000000000..c5da04efc7
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
 @@ -0,0 +1,43 @@
@@ -225,7 +225,7 @@ index 00000000..c5da04ef
 +}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts
 new file mode 100644
-index 00000000..a11e38ea
+index 0000000000..a11e38ea24
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.test.ts
 @@ -0,0 +1,95 @@
@@ -326,7 +326,7 @@ index 00000000..a11e38ea
 +})
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
 new file mode 100644
-index 00000000..ce3a5ad7
+index 0000000000..ce3a5ad7df
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
 @@ -0,0 +1,152 @@
@@ -483,7 +483,7 @@ index 00000000..ce3a5ad7
 +    .sort((a, b) => b.count - a.count)
 +}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
-index d829e2bb..dca0db04 100644
+index d829e2bb7b..dca0db0400 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
 @@ -5,6 +5,7 @@ import { recomputeOn } from '@/lib/recompute-on'
@@ -506,7 +506,7 @@ index d829e2bb..dca0db04 100644
        groups={rootRows ? undefined : groups}
        unreadByPaneKey={unreadByPaneKey}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
-index d7f36bb9..6e14de70 100644
+index d7f36bb951..6e14de702c 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
 @@ -2,10 +2,7 @@ import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/a
@@ -610,7 +610,7 @@ index d7f36bb9..6e14de70 100644
        <ChevronDown
          className={cn(
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
-index 162df2ef..d11440a8 100644
+index 162df2ef87..d11440a895 100644
 --- a/src/shared/settings/orca-patched-settings-types.ts
 +++ b/src/shared/settings/orca-patched-settings-types.ts
 @@ -24,6 +24,8 @@ export type OrcaPatchedSettings = {
