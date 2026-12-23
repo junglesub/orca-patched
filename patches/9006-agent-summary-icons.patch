@@ -26,7 +26,7 @@ and focuses a shell pane in it.
 
 Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- .../orca-patched/OrcaPatchedSettings.tsx      |  26 ++-
+ .../orca-patched/OrcaPatchedSettings.tsx      |  19 ++-
  .../activity/WorktreeCardAgents.tsx           |   2 +
  .../orca-patched/OrcaPatchedSummaryIcons.tsx  |  85 ++++++++++
  .../orca-patched/OrcaPatchedTerminalRows.tsx  | 101 ++++++++++++
@@ -36,7 +36,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../worktree-card-agent-keyed-summary.tsx     |   8 +
  .../activity/worktree-card-compact-agents.tsx |  62 ++-----
  .../settings/orca-patched-settings-types.ts   |   2 +
- 10 files changed, 588 insertions(+), 49 deletions(-)
+ 10 files changed, 581 insertions(+), 49 deletions(-)
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedTerminalRows.tsx
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
@@ -44,11 +44,11 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/summary-icon-plan.ts
 
 diff --git a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-index 5aeea32ba90..10d24b5fd10 100644
+index 6e1044c7de2..24fbfc50f29 100644
 --- a/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
 +++ b/src/renderer/src/components/settings/orca-patched/OrcaPatchedSettings.tsx
-@@ -74,13 +74,27 @@ const MATCHING_BRANCH: SettingsSearchEntry = {
-   keywords: ['patched', 'orca patched', 'branch', 'name', 'title', 'card', 'duplicate', 'sidebar']
+@@ -67,13 +67,20 @@ const IDLE_AUTO_SLEEP: SettingsSearchEntry = {
+   keywords: [...IDLE_KEYWORDS, 'sleep', 'terminal', 'worktree', 'workspace']
  }
  
 +const SUMMARY_TERMINALS: SettingsSearchEntry = {
@@ -64,28 +64,21 @@ index 5aeea32ba90..10d24b5fd10 100644
  }))
  
  export function getOrcaPatchedSettingsSearchEntries(): SettingsSearchEntry[] {
--  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, IDLE_AUTO_SLEEP, MATCHING_BRANCH]
-+  return [
-+    FIXED_SECTIONS,
-+    IDLE_PROJECTS,
-+    IDLE_WORKTREES,
-+    IDLE_AUTO_SLEEP,
-+    MATCHING_BRANCH,
-+    SUMMARY_TERMINALS
-+  ]
+-  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, IDLE_AUTO_SLEEP]
++  return [FIXED_SECTIONS, IDLE_PROJECTS, IDLE_WORKTREES, IDLE_AUTO_SLEEP, SUMMARY_TERMINALS]
  }
  
  function PatchedLabel({ title }: { title: string }): React.JSX.Element {
-@@ -108,6 +122,7 @@ export function OrcaPatchedSettingsSection({
+@@ -100,6 +107,7 @@ export function OrcaPatchedSettingsSection({
+   const fixedSections = settings.orcaPatchedSourceControlFixedSections === true
    const { projectDays, worktreeDays } = getOrcaPatchedIdleDays(settings)
    const idleAutoSleep = settings.orcaPatchedIdleAutoSleep === true
-   const hideMatchingBranch = settings.orcaPatchedHideMatchingBranch !== false
 +  const summaryTerminals = settings.orcaPatchedAgentSummaryTerminals !== false
    return (
      <SettingsGroup title="Orca Patched">
        <SearchableSetting {...FIXED_SECTIONS}>
-@@ -172,6 +187,15 @@ export function OrcaPatchedSettingsSection({
-           onChange={() => updateSettings({ orcaPatchedHideMatchingBranch: !hideMatchingBranch })}
+@@ -155,6 +163,15 @@ export function OrcaPatchedSettingsSection({
+           onChange={() => updateSettings({ orcaPatchedIdleAutoSleep: !idleAutoSleep })}
          />
        </SearchableSetting>
 +      <SearchableSetting {...SUMMARY_TERMINALS}>
@@ -834,13 +827,13 @@ index 966722f6953..4cbdb9b8b49 100644
        <ChevronDown
          className={cn(
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
-index 162df2ef876..d11440a8959 100644
+index 751072c07b6..9865ea94cf6 100644
 --- a/src/shared/settings/orca-patched-settings-types.ts
 +++ b/src/shared/settings/orca-patched-settings-types.ts
-@@ -24,6 +24,8 @@ export type OrcaPatchedSettings = {
+@@ -22,6 +22,8 @@ export type OrcaPatchedSettings = {
+   orcaPatchedIdleRecords?: OrcaPatchedIdleRecords
+   /** Worktrees that move to Idle on their own are also put to sleep. Absent means off. */
    orcaPatchedIdleAutoSleep?: boolean
-   /** Classic cards hide the branch line when it repeats the card's title. Absent means on. */
-   orcaPatchedHideMatchingBranch?: boolean
 +  /** The collapsed agent summary on a card also shows the open terminals. Absent means on. */
 +  orcaPatchedAgentSummaryTerminals?: boolean
  }
