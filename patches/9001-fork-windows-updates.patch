@@ -28,21 +28,22 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../releases/updater-fork-revision.test.ts    | 48 +++++++++++++++++++
  .../updater/releases/updater-fork-revision.ts | 25 ++++++++++
  .../releases/updater-latest-stable-release.ts | 10 ++--
+ .../releases/updater-prerelease-feed.test.ts  |  2 +-
  .../updater-release-feed-fetch.test.ts        |  2 +-
  .../releases/updater-release-feed-fetch.ts    | 24 ++++++++--
  .../releases/updater-release-readiness.ts     |  3 +-
  .../updater-generic-feed-options.test.ts      |  4 +-
  src/shared/updater/release-channel.test.ts    |  4 +-
  src/shared/updater/release-channel.ts         |  8 ++--
- 16 files changed, 165 insertions(+), 53 deletions(-)
+ 17 files changed, 166 insertions(+), 54 deletions(-)
  create mode 100644 src/main/updater/releases/updater-fork-revision.test.ts
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index 84b7b342813..75e3d5cd426 100644
+index 25991519ad2..1a912b3f2d0 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
-@@ -158,6 +158,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
+@@ -169,6 +169,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
  const isWinHourly = process.env.ORCA_WIN_HOURLY === '1'
  const isWinAdhoc = process.env.ORCA_WIN_ADHOC === '1'
  const isWinDevChannel = isWinHourly || isWinAdhoc
@@ -51,7 +52,7 @@ index 84b7b342813..75e3d5cd426 100644
  const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
  const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
  const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
-@@ -867,9 +869,9 @@ module.exports = {
+@@ -958,9 +960,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -62,8 +63,8 @@ index 84b7b342813..75e3d5cd426 100644
 +    ...(isWinUnsignedBuild ? { verifyUpdateCodeSignature: false } : {}),
      extraResources: [
        ...commonExtraResources,
-       ...createPlatformRustHelperResources('win32'),
-@@ -1128,8 +1130,9 @@ module.exports = {
+       { from: 'out/relay', to: 'relay' },
+@@ -1229,8 +1231,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -192,10 +193,10 @@ index c89093b3f21..b12e3a81f20 100644
      }
      if (this.autoUpdaterInitialized) {
 diff --git a/src/main/updater/releases/remote-server-release-policy.test.ts b/src/main/updater/releases/remote-server-release-policy.test.ts
-index de589c3cb5b..68f4ed23b5a 100644
+index 9fd6fa74495..c487e77c096 100644
 --- a/src/main/updater/releases/remote-server-release-policy.test.ts
 +++ b/src/main/updater/releases/remote-server-release-policy.test.ts
-@@ -322,7 +322,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
+@@ -323,7 +323,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
                  'redirect',
                  302,
                  'HEAD',
@@ -204,7 +205,7 @@ index de589c3cb5b..68f4ed23b5a 100644
                )
              })
            }
-@@ -403,7 +403,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
+@@ -404,7 +404,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
    it('returns unavailable when REST history fails under a floor or unsettled delay instead of not-available', async () => {
      const atomFeed = (tag: string, updatedIso: string) =>
        new Response(
@@ -370,6 +371,19 @@ index 50c26d4b84d..8a3fe0d2aea 100644
        if (target.origin !== 'https://github.com' || !match) {
          return null
        }
+diff --git a/src/main/updater/releases/updater-prerelease-feed.test.ts b/src/main/updater/releases/updater-prerelease-feed.test.ts
+index 60e372f16c7..efbddf078df 100644
+--- a/src/main/updater/releases/updater-prerelease-feed.test.ts
++++ b/src/main/updater/releases/updater-prerelease-feed.test.ts
+@@ -7,7 +7,7 @@ vi.mock('../../network/http-client', () => ({
+   getMainHttpClient: () => ({ fetch: mainHttpFetchMock, proxySession: () => null })
+ }))
+ 
+-const RELEASES = 'https://github.com/stablyai/orca/releases'
++const RELEASES = 'https://github.com/junglesub/orca-patched/releases'
+ const NOW = Date.parse('2026-12-18T20:00:00Z')
+ 
+ function serveFeed(entries: { tag: string; updated: string }[]): void {
 diff --git a/src/main/updater/releases/updater-release-feed-fetch.test.ts b/src/main/updater/releases/updater-release-feed-fetch.test.ts
 index fb2a9b1bac0..a4f16fa9363 100644
 --- a/src/main/updater/releases/updater-release-feed-fetch.test.ts
@@ -433,7 +447,7 @@ index 1e4ad8a98d7..313f28758e7 100644
        continue
      }
 diff --git a/src/main/updater/releases/updater-release-readiness.ts b/src/main/updater/releases/updater-release-readiness.ts
-index 643b19850c4..448ded010e3 100644
+index 970a81a6200..ddd7395f4d3 100644
 --- a/src/main/updater/releases/updater-release-readiness.ts
 +++ b/src/main/updater/releases/updater-release-readiness.ts
 @@ -1,6 +1,7 @@
@@ -490,7 +504,7 @@ index 24bf261212b..54bafaf8ce2 100644
  
    it('still classifies the remaining dev channels', () => {
 diff --git a/src/shared/updater/release-channel.ts b/src/shared/updater/release-channel.ts
-index 18f5c3207f8..cdfc1ca5737 100644
+index 26a752f9306..d681d9d4d5e 100644
 --- a/src/shared/updater/release-channel.ts
 +++ b/src/shared/updater/release-channel.ts
 @@ -15,6 +15,8 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> =
@@ -513,7 +527,7 @@ index 18f5c3207f8..cdfc1ca5737 100644
    hourly: HOURLY_RELEASE_REPO,
    adhoc: ADHOC_RELEASE_REPO
  }
-@@ -164,7 +166,7 @@ export function getVersionChannel(version: string): ReleaseChannel | null {
+@@ -170,7 +172,7 @@ export function publishesServerBuild(version: string): boolean {
  /** Dev tags need their publishing repo or links 404. Missing versions use the releases list; latest can fail during GitHub API degradation. */
  export function getReleaseNotesUrlForVersion(version: string | null): string {
    const channel = version ? getVersionChannel(version) : null

@@ -28,15 +28,15 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  .../orca-patched/OrcaPatchedSettings.tsx      |  26 ++-
  .../activity/WorktreeCardAgents.tsx           |   2 +
- .../orca-patched/OrcaPatchedSummaryIcons.tsx  |  77 +++++++++
+ .../orca-patched/OrcaPatchedSummaryIcons.tsx  |  85 ++++++++++
  .../orca-patched/OrcaPatchedTerminalRows.tsx  | 101 ++++++++++++
  .../orca-patched/open-terminal-count.ts       |  93 +++++++++++
  .../orca-patched/summary-icon-plan.test.ts    | 106 ++++++++++++
  .../orca-patched/summary-icon-plan.ts         | 152 ++++++++++++++++++
  .../worktree-card-agent-keyed-summary.tsx     |   8 +
- .../activity/worktree-card-compact-agents.tsx |  53 ++----
+ .../activity/worktree-card-compact-agents.tsx |  62 ++-----
  .../settings/orca-patched-settings-types.ts   |   2 +
- 10 files changed, 576 insertions(+), 44 deletions(-)
+ 10 files changed, 588 insertions(+), 49 deletions(-)
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedTerminalRows.tsx
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/open-terminal-count.ts
@@ -101,7 +101,7 @@ index 5aeea32ba90..10d24b5fd10 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
-index 71ca938d4b7..fe26420ecad 100644
+index b571c352f70..bc55717e039 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
 @@ -13,6 +13,7 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
@@ -122,10 +122,10 @@ index 71ca938d4b7..fe26420ecad 100644
        ) : (
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
 new file mode 100644
-index 00000000000..782db85cf11
+index 00000000000..10d303e5cb2
 --- /dev/null
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/orca-patched/OrcaPatchedSummaryIcons.tsx
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,85 @@
 +import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
 +import { SquareTerminal } from 'lucide-react'
 +import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
@@ -143,10 +143,13 @@ index 00000000000..782db85cf11
 + */
 +export function OrcaPatchedSummaryIcons({
 +  groups,
-+  terminalCount
++  terminalCount,
++  unreadDone
 +}: {
 +  groups: readonly Pick<AgentGroupSummary, 'state' | 'icons' | 'identities'>[]
 +  terminalCount: number
++  /** A finished agent has not been looked at yet. */
++  unreadDone: boolean
 +}): React.JSX.Element {
 +  const ref = useRef<HTMLSpanElement>(null)
 +  const [width, setWidth] = useState<number | null>(null)
@@ -183,7 +186,12 @@ index 00000000000..782db85cf11
 +          className="inline-flex min-w-0 shrink-0 items-center gap-0.5 rounded-sm bg-worktree-sidebar/70 px-1 py-0.5"
 +        >
 +          {chip.kind === 'agents' ? (
-+            <AgentStateDot state={chip.key as AgentDotState} size="sm" tooltipSide="right" />
++            <AgentStateDot
++              state={chip.key as AgentDotState}
++              size="sm"
++              tooltipSide="right"
++              unread={chip.key === 'done' && unreadDone}
++            />
 +          ) : null}
 +          <IconStack
 +            items={Array.from({ length: chip.iconCount }, (_, index) => ({
@@ -680,7 +688,7 @@ index 00000000000..ce3a5ad7dff
 +    .sort((a, b) => b.count - a.count)
 +}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
-index d829e2bb7b7..04eeb9f6675 100644
+index a0b085e3d9d..c4e67b7e942 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-agent-keyed-summary.tsx
 @@ -5,6 +5,10 @@ import { recomputeOn } from '@/lib/recompute-on'
@@ -694,7 +702,7 @@ index d829e2bb7b7..04eeb9f6675 100644
  
  /** The compact pill over a card's root agents, from keyed groups unless rows must regroup. */
  export function KeyedSummary({
-@@ -50,8 +54,12 @@ export function KeyedSummary({
+@@ -53,8 +57,12 @@ export function KeyedSummary({
        ),
      [revision, perRow, projection, roots]
    )
@@ -708,7 +716,7 @@ index d829e2bb7b7..04eeb9f6675 100644
        groups={rootRows ? undefined : groups}
        unreadByPaneKey={unreadByPaneKey}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
-index d7f36bb9512..36d2ea29caf 100644
+index 966722f6953..4cbdb9b8b49 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
 @@ -2,10 +2,7 @@ import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/a
@@ -771,7 +779,7 @@ index d7f36bb9512..36d2ea29caf 100644
    const agentIdentitySummary = !precomputedGroups
      ? summarizeAgentIdentities(agents, t)
      : groups
-@@ -190,42 +189,10 @@ export function CompactAgentSummaryButton({
+@@ -190,47 +189,14 @@ export function CompactAgentSummaryButton({
      >
        {expanded ? (
          <span className="min-w-0 flex-1 truncate px-1 font-medium text-muted-foreground">
@@ -789,7 +797,12 @@ index d7f36bb9512..36d2ea29caf 100644
 -                  key={group.state}
 -                  className="inline-flex min-w-0 shrink-0 items-center gap-0.5 rounded-sm bg-worktree-sidebar/70 px-1 py-0.5"
 -                >
--                  <AgentStateDot state={group.state} size="sm" tooltipSide="right" />
+-                  <AgentStateDot
+-                    state={group.state}
+-                    size="sm"
+-                    tooltipSide="right"
+-                    unread={group.state === 'done' && unreadCount > 0}
+-                  />
 -                  {/* Overlap identities only within the same status cluster to save width. */}
 -                  <IconStack
 -                    items={iconAgents.map((agent) => ({
@@ -812,7 +825,11 @@ index d7f36bb9512..36d2ea29caf 100644
 -            </span>
 -          )}
 -        </>
-+        <OrcaPatchedSummaryIcons groups={groups} terminalCount={orcaPatchedTerminalCount} />
++        <OrcaPatchedSummaryIcons
++          groups={groups}
++          terminalCount={orcaPatchedTerminalCount}
++          unreadDone={unreadCount > 0}
++        />
        )}
        <ChevronDown
          className={cn(
