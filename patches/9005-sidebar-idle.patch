@@ -58,6 +58,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../sidebar/worktree-list/drag/groups.ts      |   1 +
  .../worktree-list/drag/worktree-drag-units.ts |   2 +
  .../worktree-list/listing/WorktreeList.tsx    |   4 +
+ .../listing/relayed-wsl-listed-once.test.ts   |   6 +
  .../worktree-list/listing/render-row.ts       |   3 +
  .../rendered-sidebar-worktree-order.ts        |   6 +-
  .../worktree-list/listing/use-section-rows.ts |  15 +-
@@ -74,7 +75,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../sidebar-list-parity.test-fixture.ts       |   2 +
  .../RepoHeaderProjectActionsMenuContent.tsx   |   2 +
  .../rows/repo-header-project-actions.tsx      |  87 ++---
- .../rows/virtual-row-dispatch.tsx             |  18 +-
+ .../rows/virtual-row-dispatch.tsx             |  16 +-
  .../worktree-list/viewport/virtual-rows.ts    |   4 +
  .../settings/orca-patched-settings-types.ts   |  22 ++
  .../hidden-project-folder-repo-rows.test.ts   |   1 +
@@ -83,7 +84,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../sidebar-list/orca-patched/idle.test.ts    | 268 +++++++++++++++
  src/shared/sidebar-list/orca-patched/idle.ts  | 197 +++++++++++
  src/shared/sidebar-list/row-types.ts          |  14 +
- 33 files changed, 1977 insertions(+), 54 deletions(-)
+ 34 files changed, 1981 insertions(+), 54 deletions(-)
  create mode 100644 src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.orca-patched.test.ts
  create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
  create mode 100644 src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleRow.tsx
@@ -218,7 +219,7 @@ index 7ce93cfdd65..6e1044c7de2 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
-index 00af7b7d3f1..9f15faa3274 100644
+index 9b1ad206e0a..ba856008ada 100644
 --- a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 @@ -21,6 +21,7 @@ import { WorktreeWindowMenuItems } from './WorktreeWindowMenuItems'
@@ -229,19 +230,19 @@ index 00af7b7d3f1..9f15faa3274 100644
  import {
    WslMoveFolderWorkspaceMenuItem,
    WslMoveProjectMenuItem
-@@ -205,6 +206,12 @@ export function WorktreeContextMenuPopup({
-               </DropdownMenuItem>
-             </>
-           )}
-+          {!folderWorkspaceId && (
-+            <OrcaPatchedWorktreeIdleMenuItem
-+              worktrees={activeContextWorktrees}
-+              disabled={deletingContext}
-+            />
-+          )}
-           <WorktreeStatusMenuItems
-             contextWorkspaceStatus={contextWorkspaceStatus}
-             deletingContext={deletingContext}
+@@ -217,6 +218,12 @@ export function WorktreeContextMenuPopup({
+                   </DropdownMenuItem>
+                 </>
+               )}
++              {!folderWorkspaceId && (
++                <OrcaPatchedWorktreeIdleMenuItem
++                  worktrees={activeContextWorktrees}
++                  disabled={deletingContext}
++                />
++              )}
+               <WorktreeStatusMenuItems
+                 contextWorkspaceStatus={contextWorkspaceStatus}
+                 deletingContext={deletingContext}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx b/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
 index 9b06e530e77..7d06280ff4a 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
@@ -320,7 +321,7 @@ index 9b06e530e77..7d06280ff4a 100644
                      aria-hidden="true"
                      showTooltip={false}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
-index d9611a79359..fd939e1afc4 100644
+index 50649527e44..39718663b88 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 +++ b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 @@ -32,7 +32,7 @@
@@ -468,10 +469,10 @@ index 957c3c14082..349bb0c0d4d 100644
        row.type === 'new-external-worktrees-inbox' ||
        row.type === 'pending-creation' ||
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
-index 3f8306a8be4..1200a0b28d3 100644
+index 77a77428713..9c8eaed23af 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
-@@ -57,6 +57,8 @@ import {
+@@ -58,6 +58,8 @@ import {
    selectFolderWorkspaces
  } from '@/store/workspaces/catalog/workspace-record-fields'
  
@@ -480,7 +481,7 @@ index 3f8306a8be4..1200a0b28d3 100644
  type ListProps = WorktreeListProps & {
    /** null while unmounted, then whether rows are waiting for the viewport. */
    onViewportPendingChange?: (pending: boolean | null) => void
-@@ -113,6 +115,8 @@ const WorktreeList = React.memo(function WorktreeList({
+@@ -115,6 +117,8 @@ const WorktreeList = React.memo(function WorktreeList({
    onRevealReady,
    onViewportPendingChange = ignoreViewportPending
  }: ListProps) {
@@ -489,6 +490,23 @@ index 3f8306a8be4..1200a0b28d3 100644
    const allWorktrees = useAllWorktrees()
    const { repoMap, repos, projectGroups, preview } = useSidebarProjectOrder()
    const worktreeMap = useWorktreeMap()
+diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/relayed-wsl-listed-once.test.ts b/src/renderer/src/components/sidebar/worktree-list/listing/relayed-wsl-listed-once.test.ts
+index bd005635a84..047dd961b38 100644
+--- a/src/renderer/src/components/sidebar/worktree-list/listing/relayed-wsl-listed-once.test.ts
++++ b/src/renderer/src/components/sidebar/worktree-list/listing/relayed-wsl-listed-once.test.ts
+@@ -70,6 +70,12 @@ beforeEach(() => {
+   useAppStore.setState({
+     groupBy: 'repo',
+     showSleepingWorkspaces: true,
++    // Orca Patched: these fixtures carry no activity stamps, so keep Idle folding off.
++    settings: {
++      ...useAppStore.getState().settings!,
++      orcaPatchedIdleProjectDays: 0,
++      orcaPatchedIdleWorktreeDays: 0
++    },
+     runtimeEnvironmentCatalogHydrated: true,
+     runtimeEnvironments: [environment('windows'), environment('direct')],
+     repos: [relayed, direct].map((executionHostId) => ({ ...repo, executionHostId })),
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts b/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts
 index 9b1eadad7bd..afdcc949bc7 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts
@@ -504,11 +522,11 @@ index 9b1eadad7bd..afdcc949bc7 100644
      return `host:${row.hostId}`
    }
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
-index 8f20cc85ae7..6b90f19ee4a 100644
+index 4815b00112f..30be3b4c43c 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
-@@ -26,6 +26,8 @@ import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
- import { getIndexedWorktreeMap } from '@/store/slices/worktrees/listing/worktree-catalog-index'
+@@ -30,6 +30,8 @@ import {
+ import { windowProjectContentsReader } from './window-project-contents'
  import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
  import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
 +import { withOrcaPatchedIdleRows } from '../../../../../../shared/sidebar-list/orca-patched/idle-rows'
@@ -516,7 +534,7 @@ index 8f20cc85ae7..6b90f19ee4a 100644
  import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
  import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
  import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-@@ -173,7 +175,7 @@ export function computeRenderedSidebarRows(
+@@ -199,7 +201,7 @@ export function computeRenderedSidebarRows(
    ) {
      return []
    }
@@ -525,7 +543,7 @@ index 8f20cc85ae7..6b90f19ee4a 100644
      groupBy: state.groupBy,
      sortBy: state.sortBy,
      worktrees: [...visibleWorktrees],
-@@ -209,6 +211,8 @@ export function computeRenderedSidebarRows(
+@@ -237,6 +239,8 @@ export function computeRenderedSidebarRows(
      filterRepoIds: effectiveFilterRepoIds,
      hiddenProjects
    })
@@ -535,7 +553,7 @@ index 8f20cc85ae7..6b90f19ee4a 100644
    // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
    const hostScoped = visibleHostIdSet !== null
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
-index 84bf92ae2f0..cab32181d44 100644
+index f16b5b5ab6f..a942a57e264 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 @@ -16,6 +16,8 @@ import {
@@ -547,7 +565,7 @@ index 84bf92ae2f0..cab32181d44 100644
  import {
    indexHiddenProjects,
    NO_HIDDEN_PROJECTS
-@@ -210,7 +212,9 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
+@@ -209,7 +211,9 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
        args.ignoreHiddenProjects
      ]
    )
@@ -558,7 +576,7 @@ index 84bf92ae2f0..cab32181d44 100644
      occurrencePlan: rowPlan.occurrencePlan,
      hostScopedGroups,
      collapsedGroups: args.effectiveCollapsedGroups,
-@@ -230,6 +234,11 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
+@@ -229,6 +233,11 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
      folderWorkspaces: args.visibleFolderWorkspacesForRows,
      defaultHostId
    })
@@ -570,7 +588,7 @@ index 84bf92ae2f0..cab32181d44 100644
    // Why a boolean: host status updates rebuild hostOptions and must not re-render the plan.
    const hostSectionsMayDraw = mayDrawHostSections({
      hostOptions,
-@@ -244,8 +253,8 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
+@@ -243,8 +252,8 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
      [effectiveCollapsedGroups, hostScopedGroups, hostSectionsMayDraw]
    )
    const rows: Row[] = useMemo(
@@ -1531,10 +1549,10 @@ index 700867989d8..e74eec62c8d 100644
        case 'imported-worktrees-card':
        case 'new-external-worktrees-inbox':
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
-index d21f8daec68..0feaaf0227f 100644
+index d2354b5eb81..e2f711ba1a7 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
-@@ -34,6 +34,7 @@ import {
+@@ -35,6 +35,7 @@ import {
    isLegacyRepoForExternalWorktreeVisibility
  } from '../../../../../../shared/worktree/visibility/external-worktree-visibility'
  import { setProjectHidden } from '../../hidden-projects/set-project-hidden'
@@ -1542,7 +1560,7 @@ index d21f8daec68..0feaaf0227f 100644
  import { stopRepoHeaderMenuEvent } from './header-event-guards'
  import type { RepoHeaderProjectActions } from './repo-header-project-actions'
  import {
-@@ -144,6 +145,7 @@ export function RepoHeaderProjectActionsMenuContent({
+@@ -146,6 +147,7 @@ export function RepoHeaderProjectActionsMenuContent({
        <WslMoveProjectMenuItem repo={repo} />
        <RepoHeaderWindowMenuItems resolvedEntries={resolvedWindowEntries} />
        <DropdownMenuSeparator />
@@ -1551,18 +1569,18 @@ index d21f8daec68..0feaaf0227f 100644
          onSelect={() =>
            void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
-index 2965594c825..b137aaf1291 100644
+index dea0c8d7df7..b726bc2e3f0 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
-@@ -13,6 +13,7 @@ import type {
-   WorktreeVisibilityDefaults
- } from '../../../../../../shared/repository/repo-types'
+@@ -20,6 +20,7 @@ import type {
+ import { isEventTargetInsideCurrentTarget } from '../../workspace-card/controller/worktree-card-dom-events'
+ import { orderHoldListOf } from '../listing/use-order-hold'
  import { REPO_HEADER_ACTION_BUTTON_CLASS } from './repo-header-action-button-class'
 +import { OrcaPatchedProjectIdleButton } from '../orca-patched/IdleMenuItems'
  import { getRepoHeaderCreateState } from './repo-header-create-state'
  import {
    handleRepoHeaderActionPointerDown,
-@@ -197,47 +198,51 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
+@@ -204,47 +205,51 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
    const hasOpened = useLatchedOpen(open)
  
    return (
@@ -1656,10 +1674,10 @@ index 2965594c825..b137aaf1291 100644
  })
  
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
-index 1a0077bfdb4..7ba13248eba 100644
+index 57bfe1c4ad9..ab7e23a40c4 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
-@@ -39,6 +39,10 @@ import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
+@@ -40,6 +40,10 @@ import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
  import type { SectionHeaderRowContext } from './section-header-row-context'
  import type { WorktreeRowDragState } from '../drag/row-state'
  import type { Translate } from '@/i18n/use-translate'
@@ -1670,7 +1688,7 @@ index 1a0077bfdb4..7ba13248eba 100644
  
  export type WorktreeVirtualRowContext = {
    dragUnitsByRow: ReadonlyMap<number, { identity: string }>
-@@ -177,6 +181,15 @@ export function renderWorktreeVirtualRow(
+@@ -178,6 +182,15 @@ export function renderWorktreeVirtualRow(
      })
    }
  
@@ -1686,18 +1704,17 @@ index 1a0077bfdb4..7ba13248eba 100644
    if (row.type === 'pending-creation') {
      return renderPendingCreationVirtualRow({
        row,
-@@ -377,7 +390,10 @@ export function renderWorktreeVirtualRows(
+@@ -376,8 +389,9 @@ export function renderWorktreeVirtualRows(
        {renderActiveFamilyBackdrops(ctx, virtualItems)}
        {virtualItems.map((vItem) => {
          const row = ctx.renderRows[vItem.index]
--        return row ? renderWorktreeVirtualRow(ctx, row, vItem, t) : null
 +        // Orca Patched: rows inside an open Idle area are drawn apart.
-+        return row
+         return row && !isLiftedRowKey(vItem.key)
+-          ? renderWorktreeVirtualRow(ctx, row, vItem, t)
 +          ? decorateOrcaPatchedIdleMember(renderWorktreeVirtualRow(ctx, row, vItem, t), row)
-+          : null
+           : null
        })}
      </>
-   )
 diff --git a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
 index 812e0d81524..a9990ccb521 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts

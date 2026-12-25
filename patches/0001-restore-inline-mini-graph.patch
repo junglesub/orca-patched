@@ -474,10 +474,10 @@ index c2d868e26a5..8d869cb078b 100644
      setFilterExpanded,
      setFilterQuery,
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 05cfc7ec0f8..9bb9977cbfd 100644
+index 054b0f05bf0..d5d8a955ecb 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17444,7 +17444,9 @@
+@@ -17509,7 +17509,9 @@
              "operationRunUnknown": "Es ist nicht erkennbar, welcher Lauf angehalten ist, daher ist „Abbrechen“ hier deaktiviert. Aktualisiere die Quellcodeverwaltung oder brich ihn im Terminal ab.",
              "generateCommitFailed": "Commit-Nachricht konnte nicht generiert werden",
              "loadCommitsFailed": "Commits konnten nicht geladen werden",
@@ -489,10 +489,10 @@ index 05cfc7ec0f8..9bb9977cbfd 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index fc4db784673..8ec7e9c75fc 100644
+index 3f4e58be6a5..76f22d005d4 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17503,7 +17503,9 @@
+@@ -17618,7 +17618,9 @@
              "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
              "generateCommitFailed": "Failed to generate commit message",
              "loadCommitsFailed": "Failed to load commits",
@@ -504,10 +504,10 @@ index fc4db784673..8ec7e9c75fc 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 4ba6acc52b9..53ea854d048 100644
+index 1927fbcbd2b..1e0a112bdb5 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16624,7 +16624,9 @@
+@@ -16675,7 +16675,9 @@
              "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal.",
              "generateCommitFailed": "Error al generar el mensaje de commit",
              "loadCommitsFailed": "Error al cargar los commits",
@@ -519,10 +519,10 @@ index 4ba6acc52b9..53ea854d048 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 7cce2eae4b8..96337237a2b 100644
+index 8549ebfd95c..43b5d52e9e2 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17280,7 +17280,9 @@
+@@ -17331,7 +17331,9 @@
              "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal.",
              "generateCommitFailed": "Échec de la génération du message de commit",
              "loadCommitsFailed": "Échec du chargement des commits",
@@ -534,10 +534,10 @@ index 7cce2eae4b8..96337237a2b 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index 5988825c460..dc9572ef562 100644
+index d651cb9bed6..dac1cdcb6a2 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16352,7 +16352,9 @@
+@@ -16403,7 +16403,9 @@
              "clearNotesFromFile_one": "{{path}} から {{count}} 件のメモを消去しますか？",
              "generateCommitFailed": "コミットメッセージの生成に失敗しました",
              "loadCommitsFailed": "コミットの読み込みに失敗しました",
@@ -549,10 +549,10 @@ index 5988825c460..dc9572ef562 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index f277fc05f97..1d39455f81b 100644
+index 17ca67e3dc7..4af6cbd5d16 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16352,7 +16352,9 @@
+@@ -16403,7 +16403,9 @@
              "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로고침하거나 터미널에서 중단하세요.",
              "generateCommitFailed": "커밋 메시지를 생성하지 못했습니다",
              "loadCommitsFailed": "커밋을 불러오지 못했습니다",
@@ -564,10 +564,10 @@ index f277fc05f97..1d39455f81b 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index be7a32bc5c7..1aa3c1fd2b5 100644
+index 0a3b3c52faf..332c6c52fff 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13658,7 +13658,9 @@
+@@ -13727,7 +13727,9 @@
              "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal.",
              "generateCommitFailed": "Falha ao gerar mensagem de commit",
              "loadCommitsFailed": "Falha ao carregar commits",
@@ -579,10 +579,10 @@ index be7a32bc5c7..1aa3c1fd2b5 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 20954029724..54752341411 100644
+index fde4b81696b..b4a0888a311 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18029,7 +18029,9 @@
+@@ -18153,7 +18153,9 @@
              "operationRunUnknown": "Не удаётся определить, какой запуск приостановлен, поэтому «Прервать» здесь недоступно. Обновите систему управления версиями или прервите его в терминале.",
              "generateCommitFailed": "Не удалось сгенерировать сообщение коммита",
              "loadCommitsFailed": "Не удалось загрузить коммиты",
@@ -594,10 +594,10 @@ index 20954029724..54752341411 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 4ed9f92620c..f4bfb14202d 100644
+index 0d1e234575a..a63d09557a8 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17447,7 +17447,9 @@
+@@ -17512,7 +17512,9 @@
              "generateCommitFailed": "Commit mesajı oluşturulamadı",
              "loadCommitsFailed": "Commit’ler yüklenemedi",
              "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
@@ -609,10 +609,10 @@ index 4ed9f92620c..f4bfb14202d 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index c288954b216..cbe5d32e253 100644
+index c499daf4fa6..74be90fde7a 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17476,7 +17476,9 @@
+@@ -17551,7 +17551,9 @@
              "clearNotesFromFile_one": "清除 {{path}} 中的 {{count}} 則筆記？",
              "generateCommitFailed": "無法產生提交訊息",
              "loadCommitsFailed": "無法載入提交記錄",
@@ -624,10 +624,10 @@ index c288954b216..cbe5d32e253 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index bec403f2aab..a82c0543646 100644
+index 861354a16e4..abcaf37c737 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16354,7 +16354,9 @@
+@@ -16434,7 +16434,9 @@
              "clearNotesFromFile_one": "要清除 {{path}} 中的 {{count}} 条备注吗？",
              "generateCommitFailed": "生成提交信息失败",
              "loadCommitsFailed": "加载提交记录失败",
@@ -907,10 +907,10 @@ index 714d498ef2a..554a8bd7c95 100644
              const item = viewModel.historyItem
              const selected = item.id === selectedId
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 9bb9977cbfd..d1d7b84b327 100644
+index d5d8a955ecb..ee4f85e25ae 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17446,7 +17446,8 @@
+@@ -17511,7 +17511,8 @@
              "loadCommitsFailed": "Commits konnten nicht geladen werden",
              "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
              "commitsSection": "Commits",
@@ -921,10 +921,10 @@ index 9bb9977cbfd..d1d7b84b327 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 8ec7e9c75fc..05cdd741b41 100644
+index 76f22d005d4..1c5822ebd7a 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17505,7 +17505,8 @@
+@@ -17620,7 +17620,8 @@
              "loadCommitsFailed": "Failed to load commits",
              "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
              "commitsSection": "Commits",
@@ -935,10 +935,10 @@ index 8ec7e9c75fc..05cdd741b41 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 53ea854d048..2bb59849fa6 100644
+index 1e0a112bdb5..ef2de70175a 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16626,7 +16626,8 @@
+@@ -16677,7 +16677,8 @@
              "loadCommitsFailed": "Error al cargar los commits",
              "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
              "commitsSection": "Commits",
@@ -949,10 +949,10 @@ index 53ea854d048..2bb59849fa6 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 96337237a2b..8941c1a77b7 100644
+index 43b5d52e9e2..3a13dc50c3f 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17282,7 +17282,8 @@
+@@ -17333,7 +17333,8 @@
              "loadCommitsFailed": "Échec du chargement des commits",
              "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
              "commitsSection": "Commits",
@@ -963,10 +963,10 @@ index 96337237a2b..8941c1a77b7 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index dc9572ef562..2cceddd39e1 100644
+index dac1cdcb6a2..7d1ff38a999 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16354,7 +16354,8 @@
+@@ -16405,7 +16405,8 @@
              "loadCommitsFailed": "コミットの読み込みに失敗しました",
              "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
              "commitsSection": "コミット",
@@ -977,10 +977,10 @@ index dc9572ef562..2cceddd39e1 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index 1d39455f81b..a0e03efcbef 100644
+index 4af6cbd5d16..30eaca8ea0c 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16354,7 +16354,8 @@
+@@ -16405,7 +16405,8 @@
              "loadCommitsFailed": "커밋을 불러오지 못했습니다",
              "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
              "commitsSection": "커밋",
@@ -991,10 +991,10 @@ index 1d39455f81b..a0e03efcbef 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 1aa3c1fd2b5..4fd6ee94f51 100644
+index 332c6c52fff..f6b3f3399da 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13660,7 +13660,8 @@
+@@ -13729,7 +13729,8 @@
              "loadCommitsFailed": "Falha ao carregar commits",
              "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
              "commitsSection": "Commits",
@@ -1005,10 +1005,10 @@ index 1aa3c1fd2b5..4fd6ee94f51 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 54752341411..d9f915a22b2 100644
+index b4a0888a311..62c932fd3cf 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18031,7 +18031,8 @@
+@@ -18155,7 +18155,8 @@
              "loadCommitsFailed": "Не удалось загрузить коммиты",
              "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
              "commitsSection": "Коммиты",
@@ -1019,10 +1019,10 @@ index 54752341411..d9f915a22b2 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index f4bfb14202d..65c2c300ebb 100644
+index a63d09557a8..46932f85d50 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17449,7 +17449,8 @@
+@@ -17514,7 +17514,8 @@
              "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
              "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
              "commitsSection": "Commit'ler",
@@ -1033,10 +1033,10 @@ index f4bfb14202d..65c2c300ebb 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index cbe5d32e253..0b35a1b6c1c 100644
+index 74be90fde7a..33ed7755a04 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17478,7 +17478,8 @@
+@@ -17553,7 +17553,8 @@
              "loadCommitsFailed": "無法載入提交記錄",
              "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在儲藏中。",
              "commitsSection": "提交",
@@ -1047,10 +1047,10 @@ index cbe5d32e253..0b35a1b6c1c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index a82c0543646..022075f7d69 100644
+index abcaf37c737..4a533bdfdc0 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16356,7 +16356,8 @@
+@@ -16436,7 +16436,8 @@
              "loadCommitsFailed": "加载提交记录失败",
              "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
              "commitsSection": "提交",
@@ -1083,7 +1083,7 @@ page, and the section still reads only while it is open and on screen.
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
-index 7ef59405da4..2a8e1cac64d 100644
+index 56bfdb446c2..fdb4ed6dafc 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
 @@ -42,6 +42,7 @@ export function useSourceControlFileListing({
@@ -1152,7 +1152,7 @@ index 7ef59405da4..2a8e1cac64d 100644
      })
  
    const flatEntriesByKey = useMemo(() => {
-@@ -261,6 +270,7 @@ export function useSourceControlFileListing({
+@@ -263,6 +272,7 @@ export function useSourceControlFileListing({
      bulkStagePaths,
      bulkUnstagePaths,
      clearSelection,
@@ -1160,7 +1160,7 @@ index 7ef59405da4..2a8e1cac64d 100644
      displaySections,
      expandedSubmoduleKeys,
      fileFilterState,
-@@ -284,6 +294,7 @@ export function useSourceControlFileListing({
+@@ -286,6 +296,7 @@ export function useSourceControlFileListing({
      normalizedFilter,
      openCommittedDiff,
      pushRecovery,
@@ -1987,10 +1987,10 @@ index c47196fac92..626983ab6bd 100644
              )
            })}
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index d1d7b84b327..19920c55455 100644
+index ee4f85e25ae..91e240c0595 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17446,8 +17446,15 @@
+@@ -17511,8 +17511,15 @@
              "loadCommitsFailed": "Commits konnten nicht geladen werden",
              "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
              "commitsSection": "Commits",
@@ -2009,10 +2009,10 @@ index d1d7b84b327..19920c55455 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 05cdd741b41..b0683908b2b 100644
+index 1c5822ebd7a..36fb19c2c02 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17505,8 +17505,15 @@
+@@ -17620,8 +17620,15 @@
              "loadCommitsFailed": "Failed to load commits",
              "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
              "commitsSection": "Commits",
@@ -2031,10 +2031,10 @@ index 05cdd741b41..b0683908b2b 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 2bb59849fa6..79ca375256c 100644
+index ef2de70175a..77b83970c8d 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16626,8 +16626,15 @@
+@@ -16677,8 +16677,15 @@
              "loadCommitsFailed": "Error al cargar los commits",
              "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
              "commitsSection": "Commits",
@@ -2053,10 +2053,10 @@ index 2bb59849fa6..79ca375256c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 8941c1a77b7..d1f5c43060b 100644
+index 3a13dc50c3f..18a120db1a4 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17282,8 +17282,15 @@
+@@ -17333,8 +17333,15 @@
              "loadCommitsFailed": "Échec du chargement des commits",
              "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
              "commitsSection": "Commits",
@@ -2075,10 +2075,10 @@ index 8941c1a77b7..d1f5c43060b 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index 2cceddd39e1..891a27e9533 100644
+index 7d1ff38a999..b94d30373b3 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16354,8 +16354,15 @@
+@@ -16405,8 +16405,15 @@
              "loadCommitsFailed": "コミットの読み込みに失敗しました",
              "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
              "commitsSection": "コミット",
@@ -2097,10 +2097,10 @@ index 2cceddd39e1..891a27e9533 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index a0e03efcbef..ad95ea3b998 100644
+index 30eaca8ea0c..863e133bc7b 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16354,8 +16354,15 @@
+@@ -16405,8 +16405,15 @@
              "loadCommitsFailed": "커밋을 불러오지 못했습니다",
              "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
              "commitsSection": "커밋",
@@ -2119,10 +2119,10 @@ index a0e03efcbef..ad95ea3b998 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 4fd6ee94f51..40a8feae74c 100644
+index f6b3f3399da..c480b1ad62d 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13660,8 +13660,15 @@
+@@ -13729,8 +13729,15 @@
              "loadCommitsFailed": "Falha ao carregar commits",
              "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
              "commitsSection": "Commits",
@@ -2141,10 +2141,10 @@ index 4fd6ee94f51..40a8feae74c 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index d9f915a22b2..48d30c50d18 100644
+index 62c932fd3cf..c25ed0cf91f 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18031,8 +18031,15 @@
+@@ -18155,8 +18155,15 @@
              "loadCommitsFailed": "Не удалось загрузить коммиты",
              "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
              "commitsSection": "Коммиты",
@@ -2163,10 +2163,10 @@ index d9f915a22b2..48d30c50d18 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 65c2c300ebb..ff6d8fd4022 100644
+index 46932f85d50..0687966ebd7 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17449,8 +17449,15 @@
+@@ -17514,8 +17514,15 @@
              "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
              "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
              "commitsSection": "Commit'ler",
@@ -2185,10 +2185,10 @@ index 65c2c300ebb..ff6d8fd4022 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index 0b35a1b6c1c..7f5deb63c34 100644
+index 33ed7755a04..f2928db4244 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17478,8 +17478,15 @@
+@@ -17553,8 +17553,15 @@
              "loadCommitsFailed": "無法載入提交記錄",
              "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在儲藏中。",
              "commitsSection": "提交",
@@ -2207,10 +2207,10 @@ index 0b35a1b6c1c..7f5deb63c34 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index 022075f7d69..105acd309d9 100644
+index 4a533bdfdc0..0499d664332 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16356,8 +16356,15 @@
+@@ -16436,8 +16436,15 @@
              "loadCommitsFailed": "加载提交记录失败",
              "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
              "commitsSection": "提交",

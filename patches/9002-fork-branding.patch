@@ -36,10 +36,10 @@ index f6170412e95..735d429bfe7 100644
    }
  }
 diff --git a/src/main/menu/register-app-menu.ts b/src/main/menu/register-app-menu.ts
-index eeaeeb82e5b..e22c4401317 100644
+index 47459a99cdc..09abefdfa86 100644
 --- a/src/main/menu/register-app-menu.ts
 +++ b/src/main/menu/register-app-menu.ts
-@@ -120,7 +120,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
+@@ -124,7 +124,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
    const macAppMenu: Electron.MenuItemConstructorOptions = {
      label: options.appMenuLabel ?? app.name,
      submenu: [
@@ -48,7 +48,7 @@ index eeaeeb82e5b..e22c4401317 100644
        checkForUpdatesItem,
        settingsItem,
        { type: 'separator' },
-@@ -292,7 +292,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
+@@ -291,7 +291,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
          ? []
          : ([
              { type: 'separator' },
@@ -73,10 +73,10 @@ index 9c60b94d0e7..3132fcebfb7 100644
                <TooltipTrigger asChild>
                  <button
 diff --git a/src/renderer/src/assets/main.css b/src/renderer/src/assets/main.css
-index 9122bb7f044..d1cbc55a975 100644
+index 37f38968559..1c26ce91775 100644
 --- a/src/renderer/src/assets/main.css
 +++ b/src/renderer/src/assets/main.css
-@@ -2797,6 +2797,26 @@ html.native-shell body > .status-bar-change-notice-card {
+@@ -2824,6 +2824,26 @@ html.native-shell body > .status-bar-change-notice-card {
    opacity: 0.75;
  }
  
