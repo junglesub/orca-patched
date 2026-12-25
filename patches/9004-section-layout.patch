@@ -1209,7 +1209,7 @@ index d1843f63598..316e849c3d6 100644
          </div>
  
 diff --git a/src/renderer/src/components/settings/general/GeneralPane.tsx b/src/renderer/src/components/settings/general/GeneralPane.tsx
-index 26de6b91331..d569a194b41 100644
+index 13f85ad8098..240e69c7a51 100644
 --- a/src/renderer/src/components/settings/general/GeneralPane.tsx
 +++ b/src/renderer/src/components/settings/general/GeneralPane.tsx
 @@ -40,6 +40,7 @@ import {
@@ -1218,9 +1218,9 @@ index 26de6b91331..d569a194b41 100644
  import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
 +import { OrcaPatchedSettingsSection } from '../orca-patched/OrcaPatchedSettings'
  import { GeneralSearchResults } from './GeneralSearchResults'
- import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
- import { useOpenInMenuDraft } from './OpenInMenuSetting'
-@@ -215,6 +216,11 @@ function GeneralRootSettings({
+ import { isSettingsFileActive } from '../../../../../shared/settings/settings-file/settings-file-types'
+ import { getSettingsFileSearchEntry } from './settings-file-search'
+@@ -218,6 +219,11 @@ function GeneralRootSettings({
        {aboutMatches ? (
          <GeneralUpdateSettingsSection headerAction={<GeneralSupportStarAction />} />
        ) : null}
@@ -1316,10 +1316,10 @@ index 00000000000..7ce93cfdd65
 +  )
 +}
 diff --git a/src/shared/settings/global-settings-base.ts b/src/shared/settings/global-settings-base.ts
-index 228b30f260d..5c162e57560 100644
+index 2b869367e41..0c0ca262073 100644
 --- a/src/shared/settings/global-settings-base.ts
 +++ b/src/shared/settings/global-settings-base.ts
-@@ -43,6 +43,7 @@ import type { AgentWorkspaceTrustSettings } from '../agent-launch/permissions/ag
+@@ -44,6 +44,7 @@ import type { AgentWorkspaceTrustSettings } from '../agent-launch/permissions/ag
  import type { KeybindingGlobalSettings } from '../keybindings/global-settings'
  import type { AgentHookConsentGlobalSettings } from '../agent-hook-listener/configuration/agent-hook-consent'
  import type { FloatingWorkspaceRolloutSettings } from './floating-workspace-settings-types'
@@ -1327,7 +1327,7 @@ index 228b30f260d..5c162e57560 100644
  import type { WorkspaceBoardRolloutSettings } from './workspace-board-availability'
  import type { WorkspaceCleanupPolicySettings } from '../workspace-cleanup/workspace-cleanup-policy'
  import type { PRAutoRefreshSettings } from '../source-control/hosted-review/review-refresh-policy'
-@@ -128,6 +129,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
+@@ -131,6 +132,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
    ManagedAccountNameSettings &
    NewTabMenuSettings &
    UiLanguageSettings &
