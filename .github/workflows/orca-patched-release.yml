@@ -106,8 +106,9 @@ jobs:
           patches_changed=false
           if [[ "$EVENT_NAME" == push ]]; then
             if changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE_SHA...$GITHUB_SHA" --jq '.files[].filename' 2>/dev/null)"; then
-              # The icon badge is part of the app too, so a change to it ships like a patch change.
-              if grep -qE '^(patches/|\.orca-patched/scripts/badge-icons\.py$)' <<<"$changed"; then
+              # The icon badge and the orcad template are part of the app too, so a change to their
+              # scripts ships like a patch change.
+              if grep -qE '^(patches/|\.orca-patched/scripts/(badge-icons\.py|ship-orcad-template\.cjs)$)' <<<"$changed"; then
                 patches_changed=true
               fi
             else
@@ -290,6 +291,7 @@ jobs:
             git status --short
             exit 1
           fi
+          cp .orca-patched-main/.orca-patched/scripts/ship-orcad-template.cjs "$RUNNER_TEMP/"
           rm -rf .orca-patched-main
 
       - name: Setup pnpm
@@ -364,7 +366,9 @@ jobs:
 
       # SSH and managed hosts get the server from the packaged orcad template. Upstream builds it in
       # a separate multi-platform workflow; the patches do not touch it, so reuse the one shipped in
-      # the official installer of the same version and rebuild only the installer around it.
+      # the official installer of the same version and rebuild only the installer around it. The
+      # template points at some of the app's own files, and ship-orcad-template.cjs supplies the
+      # official copy of those the patches (or upstream's signing) made different.
       - name: Ship the official orcad template of the same version
         id: inject
         continue-on-error: true
@@ -377,10 +381,9 @@ jobs:
           cp dist/orca-windows-setup.exe dist/orca-windows-setup.exe.blockmap dist/latest.yml "$RUNNER_TEMP/plain-dist/"
           curl -fsSL --retry 3 -o "$work/setup.exe" "https://github.com/$UPSTREAM_REPO/releases/download/$TAG/orca-windows-setup.exe"
           7z e -y "$work/setup.exe" '$PLUGINSDIR/app-64.7z' -o"$work" >/dev/null
-          7z x -y "$work/app-64.7z" 'resources/orcad-template/*' -o"$work/app" >/dev/null
+          7z x -y "$work/app-64.7z" 'resources/*' -o"$work/app" >/dev/null
           test -f "$work/app/resources/orcad-template/orcad-template.json"
-          rm -rf dist/win-unpacked/resources/orcad-template
-          cp -R "$work/app/resources/orcad-template" dist/win-unpacked/resources/orcad-template
+          node "$RUNNER_TEMP/ship-orcad-template.cjs" "$work/app/resources" dist/win-unpacked/resources
           rm -f dist/orca-windows-setup.exe dist/orca-windows-setup.exe.blockmap dist/latest.yml
           pnpm exec electron-builder --config config/electron-builder.config.cjs --win nsis --x64 \
             --prepackaged dist/win-unpacked --publish never
@@ -606,6 +609,30 @@ jobs:
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
           fi
+
+  # A build without the template still publishes, so say so where it gets seen.
+  report-missing-template:
+    needs: [detect, build-windows, publish]
+    if: needs.publish.result == 'success' && needs.build-windows.outputs.orcad_template == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.detect.outputs.release_tag }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open the missing template issue
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)" != true ]]; then
+            exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Orca Patched $RELEASE_TAG shipped without the orcad template" \
+            --body "SSH and managed hosts do not get a server from this release. See the template step of: $RUN_URL"
 
   close-fixed-issues:
     needs: [detect, publish]
