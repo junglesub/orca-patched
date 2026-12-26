@@ -19,28 +19,22 @@ rebuild of the running version as an update.
 Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  config/electron-builder.config.cjs            | 11 +++--
- .../windows-package-architecture.test.mjs     | 33 ++++---------
  src/main/updater/electron-updater-loader.ts   | 27 ++++++++++-
  src/main/updater/lifecycle/updater-setup.ts   |  5 +-
- .../remote-server-release-policy.test.ts      |  4 +-
  .../updater-daemon-protocol-guard.test.ts     |  2 +-
  src/main/updater/releases/updater-fallback.ts |  8 ++--
  .../releases/updater-fork-revision.test.ts    | 48 +++++++++++++++++++
  .../updater/releases/updater-fork-revision.ts | 25 ++++++++++
  .../releases/updater-latest-stable-release.ts | 10 ++--
- .../releases/updater-prerelease-feed.test.ts  |  2 +-
- .../updater-release-feed-fetch.test.ts        |  2 +-
  .../releases/updater-release-feed-fetch.ts    | 24 ++++++++--
  .../releases/updater-release-readiness.ts     |  3 +-
- .../updater-generic-feed-options.test.ts      |  4 +-
- src/shared/updater/release-channel.test.ts    |  4 +-
  src/shared/updater/release-channel.ts         |  8 ++--
- 17 files changed, 166 insertions(+), 54 deletions(-)
+ 11 files changed, 150 insertions(+), 21 deletions(-)
  create mode 100644 src/main/updater/releases/updater-fork-revision.test.ts
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index 6e6025d9131..3eca6e79d8a 100644
+index 1851f11be..4fa101300 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
 @@ -169,6 +169,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
@@ -52,7 +46,7 @@ index 6e6025d9131..3eca6e79d8a 100644
  const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
  const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
  const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
-@@ -959,9 +961,9 @@ module.exports = {
+@@ -960,9 +962,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -64,7 +58,7 @@ index 6e6025d9131..3eca6e79d8a 100644
      extraResources: [
        ...commonExtraResources,
        { from: 'out/relay', to: 'relay' },
-@@ -1232,8 +1234,9 @@ module.exports = {
+@@ -1242,8 +1244,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -76,62 +70,8 @@ index 6e6025d9131..3eca6e79d8a 100644
      // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
      releaseType: devChannelRepo ? 'prerelease' : 'draft',
      ...getWindowsUpdateChannelPublishOptions()
-diff --git a/config/scripts/windows-package-architecture.test.mjs b/config/scripts/windows-package-architecture.test.mjs
-index e6131b2c922..1c00eedbebd 100644
---- a/config/scripts/windows-package-architecture.test.mjs
-+++ b/config/scripts/windows-package-architecture.test.mjs
-@@ -5,7 +5,6 @@ import { resolve } from 'node:path'
- import { describe, expect, it } from 'vitest'
- 
- const require = createRequire(import.meta.url)
--const { parseDn } = require('builder-util-runtime')
- const {
-   applyWindowsInstallerArchiveFilter,
-   getWindowsInstallerArtifactName,
-@@ -72,33 +71,17 @@ describe('Windows package architecture', () => {
-     expect(customEnv.ELECTRON_BUILDER_7Z_FILTER).toBe('BCJ')
-   })
- 
--  it('configures dual bridge publisherName for release builds and omits it on unsigned dev channels', () => {
--    const releaseConfig = loadBuilderConfigWithEnv({})
--    expect(releaseConfig.win.signtoolOptions.publisherName).toEqual([
--      'SignPath Foundation',
--      'Lovecast Inc. d/b/a Stably AI'
--    ])
--    expect(releaseConfig.win.verifyUpdateCodeSignature).toBeUndefined()
--
--    // Prove electron-updater's CN-only comparison matches both SignPath and the Azure certificate subject.
--    const signPathSubject = parseDn(
--      'CN=SignPath Foundation, O=SignPath Foundation, L=Lewes, S=Delaware, C=US'
--    )
--    const azureSubject = parseDn(
--      'CN=Lovecast Inc. d/b/a Stably AI, O=Lovecast Inc. d/b/a Stably AI, L=San Francisco, S=California, C=US'
--    )
--    const publishers = releaseConfig.win.signtoolOptions.publisherName
--    expect(publishers.every((name) => parseDn(name).size === 0)).toBe(true)
--    expect(publishers.includes(signPathSubject.get('CN'))).toBe(true)
--    expect(publishers.includes(azureSubject.get('CN'))).toBe(true)
--
--    for (const devEnv of [
-+  // Orca Patched: fork release builds are unsigned like the dev channels, so every build omits
-+  // publisherName and skips the updater signer check.
-+  it('omits publisherName and the updater signer check on fork release builds and dev channels', () => {
-+    for (const env of [
-+      {},
-       { ORCA_WIN_HOURLY: '1', ORCA_HOURLY_BUILD_VERSION: '1.4.306-hourly.202612110100' },
-       { ORCA_WIN_ADHOC: '1', ORCA_ADHOC_BUILD_VERSION: '1.4.306-adhoc.20261211010000' }
-     ]) {
--      const devConfig = loadBuilderConfigWithEnv(devEnv)
--      expect(devConfig.win.signtoolOptions.publisherName).toBeUndefined()
--      expect(devConfig.win.verifyUpdateCodeSignature).toBe(false)
-+      const config = loadBuilderConfigWithEnv(env)
-+      expect(config.win.signtoolOptions.publisherName).toBeUndefined()
-+      expect(config.win.verifyUpdateCodeSignature).toBe(false)
-     }
-   })
- 
 diff --git a/src/main/updater/electron-updater-loader.ts b/src/main/updater/electron-updater-loader.ts
-index f1ee4535915..07d927fa844 100644
+index f1ee45359..07d927fa8 100644
 --- a/src/main/updater/electron-updater-loader.ts
 +++ b/src/main/updater/electron-updater-loader.ts
 @@ -1,8 +1,33 @@
@@ -170,7 +110,7 @@ index f1ee4535915..07d927fa844 100644
 +  return updater
  }
 diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
-index fb178652393..707cea8a097 100644
+index 64a429ade..c3f37beca 100644
 --- a/src/main/updater/lifecycle/updater-setup.ts
 +++ b/src/main/updater/lifecycle/updater-setup.ts
 @@ -1,6 +1,7 @@
@@ -192,30 +132,8 @@ index fb178652393..707cea8a097 100644
        )
      }
      if (this.autoUpdaterInitialized) {
-diff --git a/src/main/updater/releases/remote-server-release-policy.test.ts b/src/main/updater/releases/remote-server-release-policy.test.ts
-index 9fd6fa74495..c487e77c096 100644
---- a/src/main/updater/releases/remote-server-release-policy.test.ts
-+++ b/src/main/updater/releases/remote-server-release-policy.test.ts
-@@ -323,7 +323,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
-                 'redirect',
-                 302,
-                 'HEAD',
--                `https://github.com/stablyai/orca/releases/tag/${tag}`
-+                `https://github.com/junglesub/orca-patched/releases/tag/${tag}`
-               )
-             })
-           }
-@@ -404,7 +404,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
-   it('returns unavailable when REST history fails under a floor or unsettled delay instead of not-available', async () => {
-     const atomFeed = (tag: string, updatedIso: string) =>
-       new Response(
--        `<feed><entry><link href="https://github.com/stablyai/orca/releases/tag/${tag}"/><updated>${updatedIso}</updated></entry></feed>`,
-+        `<feed><entry><link href="https://github.com/junglesub/orca-patched/releases/tag/${tag}"/><updated>${updatedIso}</updated></entry></feed>`,
-         { status: 200 }
-       )
-     const stubRest503 = (tag: string, updatedIso: string): void => {
 diff --git a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
-index c880175e7f8..b985e5ed428 100644
+index c880175e7..b985e5ed4 100644
 --- a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 +++ b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 @@ -13,7 +13,7 @@ vi.mock('../../network/http-client', () => ({
@@ -228,7 +146,7 @@ index c880175e7f8..b985e5ed428 100644
  
  const LEGS = [
 diff --git a/src/main/updater/releases/updater-fallback.ts b/src/main/updater/releases/updater-fallback.ts
-index ff75a301f7e..cc2a1d3a99c 100644
+index ff75a301f..cc2a1d3a9 100644
 --- a/src/main/updater/releases/updater-fallback.ts
 +++ b/src/main/updater/releases/updater-fallback.ts
 @@ -5,6 +5,7 @@ import {
@@ -255,7 +173,7 @@ index ff75a301f7e..cc2a1d3a99c 100644
  export const isValidVersion = isValidAppVersion
 diff --git a/src/main/updater/releases/updater-fork-revision.test.ts b/src/main/updater/releases/updater-fork-revision.test.ts
 new file mode 100644
-index 00000000000..1fe3ce9a8d7
+index 000000000..1fe3ce9a8
 --- /dev/null
 +++ b/src/main/updater/releases/updater-fork-revision.test.ts
 @@ -0,0 +1,48 @@
@@ -309,7 +227,7 @@ index 00000000000..1fe3ce9a8d7
 +})
 diff --git a/src/main/updater/releases/updater-fork-revision.ts b/src/main/updater/releases/updater-fork-revision.ts
 new file mode 100644
-index 00000000000..639cfdb8bae
+index 000000000..639cfdb8b
 --- /dev/null
 +++ b/src/main/updater/releases/updater-fork-revision.ts
 @@ -0,0 +1,25 @@
@@ -339,7 +257,7 @@ index 00000000000..639cfdb8bae
 +  )
 +}
 diff --git a/src/main/updater/releases/updater-latest-stable-release.ts b/src/main/updater/releases/updater-latest-stable-release.ts
-index 50c26d4b84d..8a3fe0d2aea 100644
+index 50c26d4b8..8a3fe0d2a 100644
 --- a/src/main/updater/releases/updater-latest-stable-release.ts
 +++ b/src/main/updater/releases/updater-latest-stable-release.ts
 @@ -1,5 +1,8 @@
@@ -371,34 +289,8 @@ index 50c26d4b84d..8a3fe0d2aea 100644
        if (target.origin !== 'https://github.com' || !match) {
          return null
        }
-diff --git a/src/main/updater/releases/updater-prerelease-feed.test.ts b/src/main/updater/releases/updater-prerelease-feed.test.ts
-index 60e372f16c7..efbddf078df 100644
---- a/src/main/updater/releases/updater-prerelease-feed.test.ts
-+++ b/src/main/updater/releases/updater-prerelease-feed.test.ts
-@@ -7,7 +7,7 @@ vi.mock('../../network/http-client', () => ({
-   getMainHttpClient: () => ({ fetch: mainHttpFetchMock, proxySession: () => null })
- }))
- 
--const RELEASES = 'https://github.com/stablyai/orca/releases'
-+const RELEASES = 'https://github.com/junglesub/orca-patched/releases'
- const NOW = Date.parse('2026-12-18T20:00:00Z')
- 
- function serveFeed(entries: { tag: string; updated: string }[]): void {
-diff --git a/src/main/updater/releases/updater-release-feed-fetch.test.ts b/src/main/updater/releases/updater-release-feed-fetch.test.ts
-index fb2a9b1bac0..a4f16fa9363 100644
---- a/src/main/updater/releases/updater-release-feed-fetch.test.ts
-+++ b/src/main/updater/releases/updater-release-feed-fetch.test.ts
-@@ -8,7 +8,7 @@ vi.mock('../../network/http-client', () => ({
- import { fetchReleaseFeedTags } from './updater-release-feed-fetch'
- 
- const ENTRY =
--  '<entry><updated>2026-12-01T10:00:00Z</updated><link href="https://github.com/stablyai/orca/releases/tag/v1.4.300"/></entry>'
-+  '<entry><updated>2026-12-01T10:00:00Z</updated><link href="https://github.com/junglesub/orca-patched/releases/tag/v1.4.300"/></entry>'
- const encoder = new TextEncoder()
- 
- const FEED = ['<feed>', ENTRY, '</feed>']
 diff --git a/src/main/updater/releases/updater-release-feed-fetch.ts b/src/main/updater/releases/updater-release-feed-fetch.ts
-index 1e4ad8a98d7..313f28758e7 100644
+index 1e4ad8a98..313f28758 100644
 --- a/src/main/updater/releases/updater-release-feed-fetch.ts
 +++ b/src/main/updater/releases/updater-release-feed-fetch.ts
 @@ -1,13 +1,17 @@
@@ -447,7 +339,7 @@ index 1e4ad8a98d7..313f28758e7 100644
        continue
      }
 diff --git a/src/main/updater/releases/updater-release-readiness.ts b/src/main/updater/releases/updater-release-readiness.ts
-index 970a81a6200..ddd7395f4d3 100644
+index 970a81a62..ddd7395f4 100644
 --- a/src/main/updater/releases/updater-release-readiness.ts
 +++ b/src/main/updater/releases/updater-release-readiness.ts
 @@ -1,6 +1,7 @@
@@ -467,44 +359,8 @@ index 970a81a6200..ddd7395f4d3 100644
  export const FETCH_TIMEOUT_MS = 5000
  
  export function getReleaseDownloadUrl(tag: string): string {
-diff --git a/src/main/updater/updater-generic-feed-options.test.ts b/src/main/updater/updater-generic-feed-options.test.ts
-index e596ebb4966..cca5f45c37d 100644
---- a/src/main/updater/updater-generic-feed-options.test.ts
-+++ b/src/main/updater/updater-generic-feed-options.test.ts
-@@ -134,8 +134,8 @@ describe('Windows bridge updater feed and readiness', () => {
-       probeRemoteServerTagReadiness('v1.4.306', { hostPlatform: 'win32' })
-     ).resolves.toEqual({ readiness: 'ready', daemonProtocolVersion: null })
-     expect(probedUrls.sort()).toEqual([
--      'https://github.com/stablyai/orca/releases/download/v1.4.306/stable-arm64.yml',
--      'https://github.com/stablyai/orca/releases/download/v1.4.306/stable.yml'
-+      'https://github.com/junglesub/orca-patched/releases/download/v1.4.306/stable-arm64.yml',
-+      'https://github.com/junglesub/orca-patched/releases/download/v1.4.306/stable.yml'
-     ])
-   })
- })
-diff --git a/src/shared/updater/release-channel.test.ts b/src/shared/updater/release-channel.test.ts
-index 24bf261212b..54bafaf8ce2 100644
---- a/src/shared/updater/release-channel.test.ts
-+++ b/src/shared/updater/release-channel.test.ts
-@@ -1,6 +1,6 @@
- import { describe, expect, it } from 'vitest'
- import {
--  MAIN_RELEASE_REPO,
-+  APP_UPDATE_RELEASE_REPO,
-   WINDOWS_ARM64_UPDATE_CHANNEL,
-   WINDOWS_X64_UPDATE_CHANNEL,
-   getReleaseRepoForChannel,
-@@ -26,7 +26,7 @@ describe('retired daily release channel', () => {
-     expect(channel).toBe('rc')
-     expect(channel && hasDedicatedReleaseRepo(channel)).toBe(false)
-     expect(parseDevBuildStamp(legacyDailyVersion)).toBeNull()
--    expect(getReleaseRepoForChannel(channel ?? 'stable')).toBe(MAIN_RELEASE_REPO)
-+    expect(getReleaseRepoForChannel(channel ?? 'stable')).toBe(APP_UPDATE_RELEASE_REPO)
-   })
- 
-   it('still classifies the remaining dev channels', () => {
 diff --git a/src/shared/updater/release-channel.ts b/src/shared/updater/release-channel.ts
-index 26a752f9306..d681d9d4d5e 100644
+index 26a752f93..d681d9d4d 100644
 --- a/src/shared/updater/release-channel.ts
 +++ b/src/shared/updater/release-channel.ts
 @@ -15,6 +15,8 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> =

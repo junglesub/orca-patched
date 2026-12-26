@@ -37,7 +37,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/shared/git/history/git-history-ref-display.ts
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
-index 135985a0955..43142e05774 100644
+index 135985a09..43142e057 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
 @@ -16,7 +16,8 @@ export function SectionHeader({
@@ -67,14 +67,14 @@ index 135985a0955..43142e05774 100644
                    'size-3.5 shrink-0 transition-transform',
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts
 new file mode 100644
-index 00000000000..f70a5ad2e17
+index 000000000..f70a5ad2e
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-key.ts
 @@ -0,0 +1 @@
 +export const COMMITS_SECTION_KEY = 'history'
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 new file mode 100644
-index 00000000000..714d498ef2a
+index 000000000..714d498ef
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 @@ -0,0 +1,251 @@
@@ -330,7 +330,7 @@ index 00000000000..714d498ef2a
 +  )
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
-index 64838daf49e..f74ea87b2fd 100644
+index 64838daf4..f74ea87b2 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
 @@ -20,8 +20,9 @@ const noCommentCount = () => 0
@@ -354,7 +354,7 @@ index 64838daf49e..f74ea87b2fd 100644
          // Height is fitted by useStickyFilterScroll so the stuck header never moves while filtering.
          <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-index 0355af728c9..d1843f63598 100644
+index 0355af728..d1843f635 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 @@ -5,6 +5,7 @@ import { SourceControlNotesShelf } from '../notes/notes-shelf'
@@ -399,7 +399,7 @@ index 0355af728c9..d1843f63598 100644
  
          {selectedKeys.size > 0 && (
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
-index 5ec5694b748..d3f5ec5c79c 100644
+index 5ec5694b7..d3f5ec5c7 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 @@ -4,6 +4,7 @@ import { useSourceControlAi } from '../ai/use-ai'
@@ -433,7 +433,7 @@ index 5ec5694b748..d3f5ec5c79c 100644
      refreshActiveGitStatusAfterMutation,
      remoteActionError,
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
-index c2d868e26a5..8d869cb078b 100644
+index c2d868e26..8d869cb07 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-view-state.ts
 @@ -16,9 +16,11 @@ import {
@@ -474,10 +474,10 @@ index c2d868e26a5..8d869cb078b 100644
      setFilterExpanded,
      setFilterQuery,
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 054b0f05bf0..d5d8a955ecb 100644
+index 48da19cbf..6530370bc 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17509,7 +17509,9 @@
+@@ -17478,7 +17478,9 @@
              "operationRunUnknown": "Es ist nicht erkennbar, welcher Lauf angehalten ist, daher ist „Abbrechen“ hier deaktiviert. Aktualisiere die Quellcodeverwaltung oder brich ihn im Terminal ab.",
              "generateCommitFailed": "Commit-Nachricht konnte nicht generiert werden",
              "loadCommitsFailed": "Commits konnten nicht geladen werden",
@@ -489,10 +489,10 @@ index 054b0f05bf0..d5d8a955ecb 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 3f4e58be6a5..76f22d005d4 100644
+index 80b342d57..46ebf3b1a 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17618,7 +17618,9 @@
+@@ -17594,7 +17594,9 @@
              "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
              "generateCommitFailed": "Failed to generate commit message",
              "loadCommitsFailed": "Failed to load commits",
@@ -504,10 +504,10 @@ index 3f4e58be6a5..76f22d005d4 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 1927fbcbd2b..1e0a112bdb5 100644
+index 8337192ec..2abc00ed0 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16675,7 +16675,9 @@
+@@ -16622,7 +16622,9 @@
              "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal.",
              "generateCommitFailed": "Error al generar el mensaje de commit",
              "loadCommitsFailed": "Error al cargar los commits",
@@ -519,10 +519,10 @@ index 1927fbcbd2b..1e0a112bdb5 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 8549ebfd95c..43b5d52e9e2 100644
+index c824a13f3..8345ab3d7 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17331,7 +17331,9 @@
+@@ -17278,7 +17278,9 @@
              "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal.",
              "generateCommitFailed": "Échec de la génération du message de commit",
              "loadCommitsFailed": "Échec du chargement des commits",
@@ -534,10 +534,10 @@ index 8549ebfd95c..43b5d52e9e2 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index d651cb9bed6..dac1cdcb6a2 100644
+index 655718d59..68eeb6db2 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16403,7 +16403,9 @@
+@@ -16351,7 +16351,9 @@
              "clearNotesFromFile_one": "{{path}} から {{count}} 件のメモを消去しますか？",
              "generateCommitFailed": "コミットメッセージの生成に失敗しました",
              "loadCommitsFailed": "コミットの読み込みに失敗しました",
@@ -549,10 +549,10 @@ index d651cb9bed6..dac1cdcb6a2 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index 17ca67e3dc7..4af6cbd5d16 100644
+index c2788481c..f988b4697 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16403,7 +16403,9 @@
+@@ -16351,7 +16351,9 @@
              "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로고침하거나 터미널에서 중단하세요.",
              "generateCommitFailed": "커밋 메시지를 생성하지 못했습니다",
              "loadCommitsFailed": "커밋을 불러오지 못했습니다",
@@ -564,10 +564,10 @@ index 17ca67e3dc7..4af6cbd5d16 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 0a3b3c52faf..332c6c52fff 100644
+index 1de65137a..ae2813c0b 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13727,7 +13727,9 @@
+@@ -13703,7 +13703,9 @@
              "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal.",
              "generateCommitFailed": "Falha ao gerar mensagem de commit",
              "loadCommitsFailed": "Falha ao carregar commits",
@@ -579,10 +579,10 @@ index 0a3b3c52faf..332c6c52fff 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index fde4b81696b..b4a0888a311 100644
+index 632a8eb41..4470a9955 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18153,7 +18153,9 @@
+@@ -18162,7 +18162,9 @@
              "operationRunUnknown": "Не удаётся определить, какой запуск приостановлен, поэтому «Прервать» здесь недоступно. Обновите систему управления версиями или прервите его в терминале.",
              "generateCommitFailed": "Не удалось сгенерировать сообщение коммита",
              "loadCommitsFailed": "Не удалось загрузить коммиты",
@@ -594,10 +594,10 @@ index fde4b81696b..b4a0888a311 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 0d1e234575a..a63d09557a8 100644
+index 5395f4911..baa42befe 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17512,7 +17512,9 @@
+@@ -17481,7 +17481,9 @@
              "generateCommitFailed": "Commit mesajı oluşturulamadı",
              "loadCommitsFailed": "Commit’ler yüklenemedi",
              "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
@@ -609,10 +609,10 @@ index 0d1e234575a..a63d09557a8 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index c499daf4fa6..74be90fde7a 100644
+index 18a4b3421..f0255fb0e 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17551,7 +17551,9 @@
+@@ -17568,7 +17568,9 @@
              "clearNotesFromFile_one": "清除 {{path}} 中的 {{count}} 則筆記？",
              "generateCommitFailed": "無法產生提交訊息",
              "loadCommitsFailed": "無法載入提交記錄",
@@ -624,10 +624,10 @@ index c499daf4fa6..74be90fde7a 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index 861354a16e4..abcaf37c737 100644
+index c69d90c05..eebf1ea2b 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16434,7 +16434,9 @@
+@@ -16445,7 +16445,9 @@
              "clearNotesFromFile_one": "要清除 {{path}} 中的 {{count}} 条备注吗？",
              "generateCommitFailed": "生成提交信息失败",
              "loadCommitsFailed": "加载提交记录失败",
@@ -640,7 +640,7 @@ index 861354a16e4..abcaf37c737 100644
              "8e856842d1": "无法启动选定的智能体",
 diff --git a/src/shared/git/history/git-history-ref-display.ts b/src/shared/git/history/git-history-ref-display.ts
 new file mode 100644
-index 00000000000..0e58184bc40
+index 000000000..0e58184bc
 --- /dev/null
 +++ b/src/shared/git/history/git-history-ref-display.ts
 @@ -0,0 +1,61 @@
@@ -732,7 +732,7 @@ floating workspace button above it, so the button stays at the bottom.
  12 files changed, 143 insertions(+), 19 deletions(-)
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
-index 714d498ef2a..554a8bd7c95 100644
+index 714d498ef..554a8bd7c 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 @@ -1,5 +1,4 @@
@@ -907,10 +907,10 @@ index 714d498ef2a..554a8bd7c95 100644
              const item = viewModel.historyItem
              const selected = item.id === selectedId
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index d5d8a955ecb..ee4f85e25ae 100644
+index 6530370bc..3845bac1d 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17511,7 +17511,8 @@
+@@ -17480,7 +17480,8 @@
              "loadCommitsFailed": "Commits konnten nicht geladen werden",
              "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
              "commitsSection": "Commits",
@@ -921,10 +921,10 @@ index d5d8a955ecb..ee4f85e25ae 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 76f22d005d4..1c5822ebd7a 100644
+index 46ebf3b1a..aeadd3d93 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17620,7 +17620,8 @@
+@@ -17596,7 +17596,8 @@
              "loadCommitsFailed": "Failed to load commits",
              "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
              "commitsSection": "Commits",
@@ -935,10 +935,10 @@ index 76f22d005d4..1c5822ebd7a 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 1e0a112bdb5..ef2de70175a 100644
+index 2abc00ed0..366167b4e 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16677,7 +16677,8 @@
+@@ -16624,7 +16624,8 @@
              "loadCommitsFailed": "Error al cargar los commits",
              "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
              "commitsSection": "Commits",
@@ -949,10 +949,10 @@ index 1e0a112bdb5..ef2de70175a 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 43b5d52e9e2..3a13dc50c3f 100644
+index 8345ab3d7..e6546db90 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17333,7 +17333,8 @@
+@@ -17280,7 +17280,8 @@
              "loadCommitsFailed": "Échec du chargement des commits",
              "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
              "commitsSection": "Commits",
@@ -963,10 +963,10 @@ index 43b5d52e9e2..3a13dc50c3f 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index dac1cdcb6a2..7d1ff38a999 100644
+index 68eeb6db2..75b6b7edd 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16405,7 +16405,8 @@
+@@ -16353,7 +16353,8 @@
              "loadCommitsFailed": "コミットの読み込みに失敗しました",
              "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
              "commitsSection": "コミット",
@@ -977,10 +977,10 @@ index dac1cdcb6a2..7d1ff38a999 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index 4af6cbd5d16..30eaca8ea0c 100644
+index f988b4697..5d62051a2 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16405,7 +16405,8 @@
+@@ -16353,7 +16353,8 @@
              "loadCommitsFailed": "커밋을 불러오지 못했습니다",
              "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
              "commitsSection": "커밋",
@@ -991,10 +991,10 @@ index 4af6cbd5d16..30eaca8ea0c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 332c6c52fff..f6b3f3399da 100644
+index ae2813c0b..fa8e8717e 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13729,7 +13729,8 @@
+@@ -13705,7 +13705,8 @@
              "loadCommitsFailed": "Falha ao carregar commits",
              "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
              "commitsSection": "Commits",
@@ -1005,10 +1005,10 @@ index 332c6c52fff..f6b3f3399da 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index b4a0888a311..62c932fd3cf 100644
+index 4470a9955..c450e045f 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18155,7 +18155,8 @@
+@@ -18164,7 +18164,8 @@
              "loadCommitsFailed": "Не удалось загрузить коммиты",
              "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
              "commitsSection": "Коммиты",
@@ -1019,10 +1019,10 @@ index b4a0888a311..62c932fd3cf 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index a63d09557a8..46932f85d50 100644
+index baa42befe..f625561c5 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17514,7 +17514,8 @@
+@@ -17483,7 +17483,8 @@
              "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
              "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
              "commitsSection": "Commit'ler",
@@ -1033,10 +1033,10 @@ index a63d09557a8..46932f85d50 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index 74be90fde7a..33ed7755a04 100644
+index f0255fb0e..f9640ab4e 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17553,7 +17553,8 @@
+@@ -17570,7 +17570,8 @@
              "loadCommitsFailed": "無法載入提交記錄",
              "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在儲藏中。",
              "commitsSection": "提交",
@@ -1047,10 +1047,10 @@ index 74be90fde7a..33ed7755a04 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index abcaf37c737..4a533bdfdc0 100644
+index eebf1ea2b..d5171d57c 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16436,7 +16436,8 @@
+@@ -16447,7 +16447,8 @@
              "loadCommitsFailed": "加载提交记录失败",
              "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
              "commitsSection": "提交",
@@ -1073,17 +1073,18 @@ own page of HEAD's recent history, base branch included, the way the
 section did before it was removed. The scope menu keeps its branch-only
 page, and the section still reads only while it is open and on screen.
 ---
- .../listing/use-file-listing.ts               | 45 ++++++++++++-------
+ .../listing/use-file-listing.ts               | 45 +++++----
  .../source-control/panel/commits-section.tsx  |  4 +-
- .../panel/use-panel-foundation.ts             |  9 ++--
- .../sync/git-history-full-history.test.tsx    | 41 +++++++++++++++++
- .../sync/git-history-hook-test-harness.tsx    |  4 +-
- .../source-control/sync/use-git-history.ts    | 13 ++++--
- 6 files changed, 87 insertions(+), 29 deletions(-)
+ .../panel/use-panel-foundation.ts             |  9 +-
+ .../sync/git-history-full-history.test.tsx    | 41 +++++++++
+ .../sync/git-history-hook-test-harness.tsx    | 91 +++++++++++++++++++
+ .../source-control/sync/use-git-history.ts    | 13 ++-
+ 6 files changed, 175 insertions(+), 28 deletions(-)
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
-index 56bfdb446c2..fdb4ed6dafc 100644
+index d2790d132..c3ab16199 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
 @@ -42,6 +42,7 @@ export function useSourceControlFileListing({
@@ -1169,7 +1170,7 @@ index 56bfdb446c2..fdb4ed6dafc 100644
      refreshGitHistoryRef,
      resolveSplitTargetGroupId,
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
-index 554a8bd7c95..c47196fac92 100644
+index 554a8bd7c..c47196fac 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 @@ -219,9 +219,9 @@ export function SourceControlCommitsSection({
@@ -1185,7 +1186,7 @@ index 554a8bd7c95..c47196fac92 100644
      setCommitsSectionOnScreen,
      toggleSection
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
-index d3f5ec5c79c..7e5f8b25b20 100644
+index d3f5ec5c7..7e5f8b25b 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 @@ -73,11 +73,10 @@ export function useSourceControlPanelFoundation() {
@@ -1206,7 +1207,7 @@ index d3f5ec5c79c..7e5f8b25b20 100644
      remoteActionError,
 diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
 new file mode 100644
-index 00000000000..db1da17e3d6
+index 000000000..db1da17e3
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-full-history.test.tsx
 @@ -0,0 +1,41 @@
@@ -1252,29 +1253,104 @@ index 00000000000..db1da17e3d6
 +  })
 +})
 diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
-index 1aa70aeba29..7f56f6921b7 100644
---- a/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
+new file mode 100644
+index 000000000..7f56f6921
+--- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
-@@ -53,6 +53,7 @@ export function Probe(props: {
-   isGitHistoryNeeded?: boolean
-   isGitHistoryVisible?: boolean
-   worktreeMap?: ReadonlyMap<string, unknown>
+@@ -0,0 +1,91 @@
++// @vitest-environment happy-dom
++
++import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
++import { cleanup, render, type RenderResult } from '@testing-library/react'
++import { afterEach, beforeEach, vi, type Mock } from 'vitest'
++
++const mocks: { getRuntimeGitHistory: Mock } = vi.hoisted(() => ({ getRuntimeGitHistory: vi.fn() }))
++
++export { mocks }
++
++vi.mock('@/runtime/source-control/git/runtime-git-status-client', () => ({
++  getRuntimeGitHistory: mocks.getRuntimeGitHistory
++}))
++vi.mock('@/lib/workspace/ownership/connection-context', () => ({
++  getConnectionId: () => undefined
++}))
++vi.mock('@/store', () => ({ useAppStore: vi.fn() }))
++
++import { useSourceControlGitHistory } from './use-git-history'
++import type { GitHistoryResult } from '../../../../../../shared/git/history/git-history-types'
++
++export function historyResult(subject: string, headOid?: string): GitHistoryResult {
++  return {
++    items: [{ id: subject, parentIds: [], subject, message: subject }],
++    ...(headOid ? { currentRef: { id: 'refs/heads/main', name: 'main', revision: headOid } } : {}),
++    hasIncomingChanges: false,
++    hasOutgoingChanges: false,
++    hasMore: false,
++    limit: 50
++  }
++}
++
++export const ALL_WORKTREES = new Map<string, unknown>([
++  ['A', {}],
++  ['B', {}]
++])
++
++type Api = ReturnType<typeof useSourceControlGitHistory>
++
++export const historyProbe: { current: Api | null } = { current: null }
++
++export function Probe(props: {
++  activeRepoTarget?: RuntimeClientTarget
++  worktreeId?: string | null
++  worktreePath?: string
++  branchName?: string
++  compareBaseRef?: string | null
++  compareBaseOid?: string | null
++  isFolder?: boolean
++  isBranchVisible?: boolean
++  headOid?: string | null
++  headUnknown?: boolean
++  isGitHistoryNeeded?: boolean
++  isGitHistoryVisible?: boolean
++  worktreeMap?: ReadonlyMap<string, unknown>
 +  fullHistory?: boolean
- }): null {
-   historyProbe.current = useSourceControlGitHistory({
-     activeRepoTarget: props.activeRepoTarget ?? { kind: 'local' },
-@@ -66,7 +67,8 @@ export function Probe(props: {
-     isBranchVisible: props.isBranchVisible ?? true,
-     isGitHistoryNeeded: props.isGitHistoryNeeded ?? true,
-     isGitHistoryVisible: props.isGitHistoryVisible ?? true,
--    worktreeMap: props.worktreeMap ?? ALL_WORKTREES
++}): null {
++  historyProbe.current = useSourceControlGitHistory({
++    activeRepoTarget: props.activeRepoTarget ?? { kind: 'local' },
++    activeWorktreeId: props.worktreeId === undefined ? 'A' : props.worktreeId,
++    worktreePath: props.worktreePath ?? '/a',
++    branchName: props.branchName ?? 'main',
++    compareBaseRef: props.compareBaseRef === undefined ? 'origin/main' : props.compareBaseRef,
++    compareBaseOid: props.compareBaseOid ?? null,
++    headOid: props.headUnknown ? undefined : (props.headOid ?? null),
++    isFolder: props.isFolder ?? false,
++    isBranchVisible: props.isBranchVisible ?? true,
++    isGitHistoryNeeded: props.isGitHistoryNeeded ?? true,
++    isGitHistoryVisible: props.isGitHistoryVisible ?? true,
 +    worktreeMap: props.worktreeMap ?? ALL_WORKTREES,
 +    ...(props.fullHistory ? { fullHistory: true } : {})
-   })
-   return null
- }
++  })
++  return null
++}
++
++export function mount(props: Parameters<typeof Probe>[0] = {}): RenderResult {
++  return render(<Probe {...props} />)
++}
++
++beforeEach(() => {
++  mocks.getRuntimeGitHistory.mockResolvedValue(historyResult('default'))
++})
++
++afterEach(() => {
++  cleanup()
++  // History is a session cache; an empty worktree map prunes it between tests.
++  mount({ worktreeId: null, worktreeMap: new Map() })
++  cleanup()
++  vi.clearAllMocks()
++  historyProbe.current = null
++})
 diff --git a/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts b/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
-index 0d711a76c5c..e0e88d07deb 100644
+index 8d7c4c743..68cf04ebe 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
 @@ -50,7 +50,8 @@ export function useSourceControlGitHistory({
@@ -1347,7 +1423,9 @@ Open all changes. The commit shown there keeps its highlight.
  .../source-control/listing/section-header.tsx |   4 +-
  .../panel/commits-section-header-actions.tsx  |  73 +++++
  .../panel/commits-section-row.tsx             | 302 ++++++++++++++++++
- .../source-control/panel/commits-section.tsx  | 155 +++------
+ .../source-control/panel/commits-section.tsx  | 159 +++------
+ .../panel/commits-view-models.test.ts         |  41 +++
+ .../panel/commits-view-models.ts              | 245 ++++++++++++++
  src/renderer/src/i18n/locales/de.json         |  11 +-
  src/renderer/src/i18n/locales/en.json         |  11 +-
  src/renderer/src/i18n/locales/es.json         |  11 +-
@@ -1359,12 +1437,14 @@ Open all changes. The commit shown there keeps its highlight.
  src/renderer/src/i18n/locales/tr.json         |  11 +-
  src/renderer/src/i18n/locales/zh-Hant.json    |  11 +-
  src/renderer/src/i18n/locales/zh.json         |  11 +-
- 15 files changed, 522 insertions(+), 133 deletions(-)
+ 17 files changed, 809 insertions(+), 136 deletions(-)
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-view-models.test.ts
+ create mode 100644 src/renderer/src/components/right-sidebar/source-control/panel/commits-view-models.ts
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
-index 43142e05774..cca6e469c38 100644
+index 43142e057..cca6e469c 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/section-header.tsx
 @@ -16,8 +16,8 @@ export function SectionHeader({
@@ -1380,7 +1460,7 @@ index 43142e05774..cca6e469c38 100644
    conflictCount?: number
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx
 new file mode 100644
-index 00000000000..d38820244c4
+index 000000000..d38820244
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-header-actions.tsx
 @@ -0,0 +1,73 @@
@@ -1459,7 +1539,7 @@ index 00000000000..d38820244c4
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
 new file mode 100644
-index 00000000000..0719677cfd3
+index 000000000..0719677cf
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section-row.tsx
 @@ -0,0 +1,302 @@
@@ -1766,23 +1846,21 @@ index 00000000000..0719677cfd3
 +  )
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
-index c47196fac92..626983ab6bd 100644
+index c47196fac..68aa70486 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-section.tsx
-@@ -1,27 +1,15 @@
+@@ -1,27 +1,13 @@
  import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
  import { Button } from '@/components/ui/button'
 -import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 -import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
  import { cn } from '@/lib/class-names'
 -import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-+import { useTranslate } from '@/i18n/use-translate'
- import {
-   buildDefaultGitHistoryColorMap,
+-import {
+-  buildDefaultGitHistoryColorMap,
 -  buildGitHistoryViewModels,
 -  type GitHistoryItemViewModel
-+  buildGitHistoryViewModels
- } from '../../../../../../shared/git/history/git-history-graph'
+-} from '../../../../../../shared/git/history/git-history-graph'
 -import type {
 -  GitHistoryItem,
 -  GitHistoryItemRef
@@ -1793,6 +1871,9 @@ index c47196fac92..626983ab6bd 100644
 -  GitHistoryCommitContextMenu,
 -  type GitHistoryCommitAction
 -} from '../sync/git-history-commit-context-menu'
++import { useTranslate } from '@/i18n/use-translate'
++import { buildDefaultGitHistoryColorMap } from '../../../../../../shared/git/history/git-history-graph'
++import { buildGitHistoryViewModels } from './commits-view-models'
 +import { CommitRow, useCommitFilesExpansion } from './commits-section-row'
 +import { CommitsHeaderActions } from './commits-section-header-actions'
  import { SectionHeader } from '../listing/section-header'
@@ -1802,7 +1883,7 @@ index c47196fac92..626983ab6bd 100644
  import { useSectionOnScreen } from './section-viewport-presence'
  import { useSourceControlScope } from './worktree-scope'
  import type { SourceControlPanelModel } from './use-panel-model'
-@@ -124,88 +112,10 @@ function useCommitsListHeight(collapsed: boolean): {
+@@ -124,88 +110,10 @@ function useCommitsListHeight(collapsed: boolean): {
    return { height, startResize, handleResizeKeyDown }
  }
  
@@ -1895,7 +1976,7 @@ index c47196fac92..626983ab6bd 100644
  export function SourceControlCommitsSection({
    model,
    graphControl
-@@ -221,6 +131,9 @@ export function SourceControlCommitsSection({
+@@ -221,6 +129,9 @@ export function SourceControlCommitsSection({
      fileListScrollElement,
      commitsHistoryState: gitHistoryState,
      handleCommitAction,
@@ -1905,7 +1986,7 @@ index c47196fac92..626983ab6bd 100644
      refreshCommitsHistory: refreshGitHistory,
      setChangeScope,
      setCommitsSectionOnScreen,
-@@ -251,7 +164,10 @@ export function SourceControlCommitsSection({
+@@ -251,7 +162,10 @@ export function SourceControlCommitsSection({
              buildDefaultGitHistoryColorMap(result),
              result.currentRef,
              result.remoteRef,
@@ -1917,7 +1998,7 @@ index c47196fac92..626983ab6bd 100644
            )
          : [],
      [result]
-@@ -261,6 +177,8 @@ export function SourceControlCommitsSection({
+@@ -261,6 +175,8 @@ export function SourceControlCommitsSection({
      [result]
    )
    const selectedId = changeScope.kind === 'commit' ? changeScope.commit.id : null
@@ -1926,7 +2007,7 @@ index c47196fac92..626983ab6bd 100644
  
    let status: string | null = null
    if (gitHistoryState.status === 'error' && !result) {
-@@ -312,10 +230,24 @@ export function SourceControlCommitsSection({
+@@ -312,10 +228,24 @@ export function SourceControlCommitsSection({
        )}
        <SectionHeader
          label={t('auto.components.right.sidebar.SourceControl.commitsSection', 'Commits')}
@@ -1953,7 +2034,7 @@ index c47196fac92..626983ab6bd 100644
        />
        {collapsed ? null : status ? (
          <div className="flex items-center gap-2 px-4 py-2 text-xs text-muted-foreground">
-@@ -340,20 +272,25 @@ export function SourceControlCommitsSection({
+@@ -340,20 +270,25 @@ export function SourceControlCommitsSection({
          >
            {viewModels.map((viewModel) => {
              const item = viewModel.historyItem
@@ -1986,11 +2067,309 @@ index c47196fac92..626983ab6bd 100644
                />
              )
            })}
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-view-models.test.ts b/src/renderer/src/components/right-sidebar/source-control/panel/commits-view-models.test.ts
+new file mode 100644
+index 000000000..0520211ef
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-view-models.test.ts
+@@ -0,0 +1,41 @@
++import { describe, expect, it } from 'vitest'
++import {
++  GIT_HISTORY_REF_COLOR,
++  GIT_HISTORY_REMOTE_REF_COLOR,
++  type GitHistoryItem
++} from '../../../../../../shared/git/history/git-history-types'
++import { buildGitHistoryViewModels } from './commits-view-models'
++
++const item = (id: string, parentId?: string): GitHistoryItem => ({
++  id,
++  parentIds: parentId ? [parentId] : [],
++  subject: id,
++  message: id
++})
++
++describe('Commits section graph rows', () => {
++  it('adds incoming and outgoing rows around the merge base', () => {
++    const local = { id: 'refs/heads/main', name: 'main', revision: 'local' }
++    const remote = { id: 'refs/remotes/origin/main', name: 'origin/main', revision: 'remote' }
++    const rows = buildGitHistoryViewModels(
++      [item('local', 'base'), item('base')],
++      new Map([
++        [local.id, GIT_HISTORY_REF_COLOR],
++        [remote.id, GIT_HISTORY_REMOTE_REF_COLOR]
++      ]),
++      local,
++      remote,
++      undefined,
++      true,
++      true,
++      'base'
++    )
++
++    expect(rows.map((row) => row.kind)).toEqual([
++      'outgoing-changes',
++      'HEAD',
++      'incoming-changes',
++      'node'
++    ])
++  })
++})
+diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/commits-view-models.ts b/src/renderer/src/components/right-sidebar/source-control/panel/commits-view-models.ts
+new file mode 100644
+index 000000000..e4be821c3
+--- /dev/null
++++ b/src/renderer/src/components/right-sidebar/source-control/panel/commits-view-models.ts
+@@ -0,0 +1,245 @@
++import {
++  GIT_HISTORY_INCOMING_CHANGES_ID,
++  GIT_HISTORY_OUTGOING_CHANGES_ID
++} from '../../../../../../shared/git/history/git-history-boundary-rows'
++import {
++  appendGitHistoryViewModels,
++  type GitHistoryGraphNode,
++  type GitHistoryItemViewModel
++} from '../../../../../../shared/git/history/git-history-graph'
++import {
++  GIT_HISTORY_REF_COLOR,
++  GIT_HISTORY_REMOTE_REF_COLOR,
++  type GitHistoryGraphColorId,
++  type GitHistoryItem,
++  type GitHistoryItemRef
++} from '../../../../../../shared/git/history/git-history-types'
++
++// The Commits section's graph rows, including the incoming and outgoing boundary rows.
++
++function cloneNode(node: GitHistoryGraphNode): GitHistoryGraphNode {
++  return { id: node.id, color: node.color }
++}
++
++function findLastIndex<T>(items: readonly T[], predicate: (item: T) => boolean): number {
++  for (let index = items.length - 1; index >= 0; index -= 1) {
++    if (predicate(items[index] as T)) {
++      return index
++    }
++  }
++  return -1
++}
++
++function hasNode(
++  nodes: readonly GitHistoryGraphNode[],
++  id: string,
++  color?: GitHistoryGraphColorId
++): boolean {
++  return nodes.some((node) => node.id === id && (color === undefined || node.color === color))
++}
++
++function remoteBoundaryInputNode(
++  node: GitHistoryGraphNode,
++  mergeBase: string
++): GitHistoryGraphNode {
++  return node.id === mergeBase && node.color === GIT_HISTORY_REMOTE_REF_COLOR
++    ? { ...node, id: GIT_HISTORY_INCOMING_CHANGES_ID }
++    : cloneNode(node)
++}
++
++function ensureIncomingRemoteLane(
++  inputSwimlanes: GitHistoryGraphNode[],
++  outputSwimlanes: GitHistoryGraphNode[],
++  mergeBase: string
++): void {
++  // HEAD-only history omits upstream commits; synthesize the remote graph lane formerly supplied by those rows.
++  if (!hasNode(outputSwimlanes, mergeBase, GIT_HISTORY_REMOTE_REF_COLOR)) {
++    const localMergeBaseIndex = outputSwimlanes.findIndex(
++      (node) => node.id === mergeBase && node.color === GIT_HISTORY_REF_COLOR
++    )
++    const remoteMergeBaseIndex =
++      localMergeBaseIndex === -1 ? inputSwimlanes.length : localMergeBaseIndex + 1
++    outputSwimlanes.splice(remoteMergeBaseIndex, 0, {
++      id: mergeBase,
++      color: GIT_HISTORY_REMOTE_REF_COLOR
++    })
++  }
++
++  if (hasNode(inputSwimlanes, GIT_HISTORY_INCOMING_CHANGES_ID, GIT_HISTORY_REMOTE_REF_COLOR)) {
++    return
++  }
++
++  const remoteMergeBaseIndex = outputSwimlanes.findIndex(
++    (node) => node.id === mergeBase && node.color === GIT_HISTORY_REMOTE_REF_COLOR
++  )
++  inputSwimlanes.splice(
++    remoteMergeBaseIndex === -1 ? inputSwimlanes.length : remoteMergeBaseIndex,
++    0,
++    { id: GIT_HISTORY_INCOMING_CHANGES_ID, color: GIT_HISTORY_REMOTE_REF_COLOR }
++  )
++}
++
++function addIncomingOutgoingChangesHistoryItems(
++  viewModels: GitHistoryItemViewModel[],
++  currentRef?: GitHistoryItemRef,
++  remoteRef?: GitHistoryItemRef,
++  addIncomingChanges?: boolean,
++  addOutgoingChanges?: boolean,
++  mergeBase?: string
++): void {
++  if (currentRef?.revision === remoteRef?.revision || !mergeBase) {
++    return
++  }
++
++  if (addIncomingChanges && remoteRef && remoteRef.revision !== mergeBase) {
++    addIncomingChangesHistoryItem(viewModels, remoteRef, mergeBase)
++  }
++
++  if (addOutgoingChanges && currentRef?.revision && currentRef.revision !== mergeBase) {
++    addOutgoingChangesHistoryItem(viewModels, currentRef)
++  }
++}
++
++function addIncomingChangesHistoryItem(
++  viewModels: GitHistoryItemViewModel[],
++  remoteRef: GitHistoryItemRef,
++  mergeBase: string
++): void {
++  const beforeHistoryItemIndex = findLastIndex(viewModels, (viewModel) =>
++    viewModel.outputSwimlanes.some((node) => node.id === mergeBase)
++  )
++  const afterHistoryItemIndex = viewModels.findIndex(
++    (viewModel) => viewModel.historyItem.id === mergeBase
++  )
++  if (afterHistoryItemIndex === -1) {
++    return
++  }
++
++  const before = beforeHistoryItemIndex !== -1 ? viewModels[beforeHistoryItemIndex] : undefined
++  const incomingChangeMerged =
++    before?.historyItem.parentIds.length === 2 && before.historyItem.parentIds.includes(mergeBase)
++  if (incomingChangeMerged) {
++    return
++  }
++
++  const after = viewModels[afterHistoryItemIndex] as GitHistoryItemViewModel
++  const inputSwimlanes =
++    before?.outputSwimlanes.map((node) => remoteBoundaryInputNode(node, mergeBase)) ??
++    after.inputSwimlanes.map(cloneNode)
++  const outputSwimlanes = after.inputSwimlanes.map(cloneNode)
++  ensureIncomingRemoteLane(inputSwimlanes, outputSwimlanes, mergeBase)
++
++  if (before !== undefined) {
++    viewModels[beforeHistoryItemIndex] = {
++      ...before,
++      inputSwimlanes: before.inputSwimlanes.map((node) => remoteBoundaryInputNode(node, mergeBase)),
++      outputSwimlanes: inputSwimlanes.map(cloneNode)
++    }
++  }
++
++  const displayIdLength = viewModels[0]?.historyItem.displayId?.length ?? 0
++  const incomingChangesHistoryItem: GitHistoryItem = {
++    id: GIT_HISTORY_INCOMING_CHANGES_ID,
++    displayId: '0'.repeat(displayIdLength),
++    parentIds: [mergeBase],
++    author: remoteRef.name,
++    subject: 'Incoming Changes',
++    message: ''
++  }
++
++  viewModels.splice(afterHistoryItemIndex, 0, {
++    historyItem: incomingChangesHistoryItem,
++    kind: 'incoming-changes',
++    inputSwimlanes,
++    outputSwimlanes
++  })
++
++  viewModels[afterHistoryItemIndex + 1] = {
++    ...after,
++    inputSwimlanes: outputSwimlanes.map(cloneNode)
++  }
++}
++
++function addOutgoingChangesHistoryItem(
++  viewModels: GitHistoryItemViewModel[],
++  currentRef: GitHistoryItemRef
++): void {
++  const currentRevision = currentRef.revision
++  if (!currentRevision) {
++    return
++  }
++
++  const currentRefIndex = viewModels.findIndex(
++    (viewModel) => viewModel.kind === 'HEAD' && viewModel.historyItem.id === currentRevision
++  )
++  if (currentRefIndex === -1) {
++    return
++  }
++
++  const displayIdLength = viewModels[0]?.historyItem.displayId?.length ?? 0
++  const outgoingChangesHistoryItem: GitHistoryItem = {
++    id: GIT_HISTORY_OUTGOING_CHANGES_ID,
++    displayId: '0'.repeat(displayIdLength),
++    parentIds: [currentRevision],
++    author: currentRef.name,
++    subject: 'Outgoing Changes',
++    message: ''
++  }
++
++  const inputSwimlanes = viewModels[currentRefIndex]!.inputSwimlanes.map(cloneNode)
++  const outputSwimlanes = inputSwimlanes.concat({
++    id: currentRevision,
++    color: GIT_HISTORY_REF_COLOR
++  })
++
++  viewModels.splice(currentRefIndex, 0, {
++    historyItem: outgoingChangesHistoryItem,
++    kind: 'outgoing-changes',
++    inputSwimlanes,
++    outputSwimlanes
++  })
++
++  viewModels[currentRefIndex + 1]!.inputSwimlanes.push({
++    id: currentRevision,
++    color: GIT_HISTORY_REF_COLOR
++  })
++}
++
++export function buildGitHistoryViewModels(
++  historyItems: GitHistoryItem[],
++  colorMap = new Map<string, GitHistoryGraphColorId | undefined>(),
++  currentRef?: GitHistoryItemRef,
++  remoteRef?: GitHistoryItemRef,
++  baseRef?: GitHistoryItemRef,
++  addIncomingChanges?: boolean,
++  addOutgoingChanges?: boolean,
++  mergeBase?: string
++): GitHistoryItemViewModel[] {
++  const historyItemsById = new Map<string, GitHistoryItem>()
++  for (const item of historyItems) {
++    // Side-parent lookups keep first-wins ordering.
++    if (!historyItemsById.has(item.id)) {
++      historyItemsById.set(item.id, item)
++    }
++  }
++  const viewModels = appendGitHistoryViewModels(
++    historyItems,
++    { colorIndex: -1, frontier: [] },
++    (id) => historyItemsById.get(id),
++    colorMap,
++    currentRef,
++    remoteRef,
++    baseRef
++  )
++
++  addIncomingOutgoingChangesHistoryItems(
++    viewModels,
++    currentRef,
++    remoteRef,
++    addIncomingChanges,
++    addOutgoingChanges,
++    mergeBase
++  )
++
++  return viewModels
++}
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index ee4f85e25ae..91e240c0595 100644
+index 3845bac1d..1c150048d 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17511,8 +17511,15 @@
+@@ -17480,8 +17480,15 @@
              "loadCommitsFailed": "Commits konnten nicht geladen werden",
              "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
              "commitsSection": "Commits",
@@ -2009,10 +2388,10 @@ index ee4f85e25ae..91e240c0595 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 1c5822ebd7a..36fb19c2c02 100644
+index aeadd3d93..5ecdbe6ab 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17620,8 +17620,15 @@
+@@ -17596,8 +17596,15 @@
              "loadCommitsFailed": "Failed to load commits",
              "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
              "commitsSection": "Commits",
@@ -2031,10 +2410,10 @@ index 1c5822ebd7a..36fb19c2c02 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index ef2de70175a..77b83970c8d 100644
+index 366167b4e..9c34d9453 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16677,8 +16677,15 @@
+@@ -16624,8 +16624,15 @@
              "loadCommitsFailed": "Error al cargar los commits",
              "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
              "commitsSection": "Commits",
@@ -2053,10 +2432,10 @@ index ef2de70175a..77b83970c8d 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 3a13dc50c3f..18a120db1a4 100644
+index e6546db90..b19b0affa 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17333,8 +17333,15 @@
+@@ -17280,8 +17280,15 @@
              "loadCommitsFailed": "Échec du chargement des commits",
              "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
              "commitsSection": "Commits",
@@ -2075,10 +2454,10 @@ index 3a13dc50c3f..18a120db1a4 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index 7d1ff38a999..b94d30373b3 100644
+index 75b6b7edd..5c2ac3f1a 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16405,8 +16405,15 @@
+@@ -16353,8 +16353,15 @@
              "loadCommitsFailed": "コミットの読み込みに失敗しました",
              "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
              "commitsSection": "コミット",
@@ -2097,10 +2476,10 @@ index 7d1ff38a999..b94d30373b3 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index 30eaca8ea0c..863e133bc7b 100644
+index 5d62051a2..0ac77b7c2 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16405,8 +16405,15 @@
+@@ -16353,8 +16353,15 @@
              "loadCommitsFailed": "커밋을 불러오지 못했습니다",
              "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
              "commitsSection": "커밋",
@@ -2119,10 +2498,10 @@ index 30eaca8ea0c..863e133bc7b 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index f6b3f3399da..c480b1ad62d 100644
+index fa8e8717e..b8428550a 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13729,8 +13729,15 @@
+@@ -13705,8 +13705,15 @@
              "loadCommitsFailed": "Falha ao carregar commits",
              "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
              "commitsSection": "Commits",
@@ -2141,10 +2520,10 @@ index f6b3f3399da..c480b1ad62d 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 62c932fd3cf..c25ed0cf91f 100644
+index c450e045f..a08c6f3a0 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18155,8 +18155,15 @@
+@@ -18164,8 +18164,15 @@
              "loadCommitsFailed": "Не удалось загрузить коммиты",
              "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
              "commitsSection": "Коммиты",
@@ -2163,10 +2542,10 @@ index 62c932fd3cf..c25ed0cf91f 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 46932f85d50..0687966ebd7 100644
+index f625561c5..c2db8be0f 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17514,8 +17514,15 @@
+@@ -17483,8 +17483,15 @@
              "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
              "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
              "commitsSection": "Commit'ler",
@@ -2185,10 +2564,10 @@ index 46932f85d50..0687966ebd7 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index 33ed7755a04..f2928db4244 100644
+index f9640ab4e..f346197c0 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17553,8 +17553,15 @@
+@@ -17570,8 +17570,15 @@
              "loadCommitsFailed": "無法載入提交記錄",
              "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在儲藏中。",
              "commitsSection": "提交",
@@ -2207,10 +2586,10 @@ index 33ed7755a04..f2928db4244 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index 4a533bdfdc0..0499d664332 100644
+index d5171d57c..ceccd2ced 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16436,8 +16436,15 @@
+@@ -16447,8 +16447,15 @@
              "loadCommitsFailed": "加载提交记录失败",
              "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
              "commitsSection": "提交",
