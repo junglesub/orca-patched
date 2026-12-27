@@ -20,7 +20,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  config/electron-builder.config.cjs            | 11 +++--
  src/main/updater/electron-updater-loader.ts   | 27 ++++++++++-
- src/main/updater/lifecycle/updater-setup.ts   |  5 +-
+ src/main/updater/lifecycle/updater-setup.ts   |  3 +-
  .../updater-daemon-protocol-guard.test.ts     |  2 +-
  src/main/updater/releases/updater-fallback.ts |  8 ++--
  .../releases/updater-fork-revision.test.ts    | 48 +++++++++++++++++++
@@ -29,12 +29,12 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../releases/updater-release-feed-fetch.ts    | 24 ++++++++--
  .../releases/updater-release-readiness.ts     |  3 +-
  src/shared/updater/release-channel.ts         |  8 ++--
- 11 files changed, 150 insertions(+), 21 deletions(-)
+ 11 files changed, 148 insertions(+), 21 deletions(-)
  create mode 100644 src/main/updater/releases/updater-fork-revision.test.ts
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index 1851f11be..4fa101300 100644
+index ef0d32b93..26752713e 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
 @@ -169,6 +169,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
@@ -46,7 +46,7 @@ index 1851f11be..4fa101300 100644
  const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
  const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
  const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
-@@ -960,9 +962,9 @@ module.exports = {
+@@ -959,9 +961,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -58,7 +58,7 @@ index 1851f11be..4fa101300 100644
      extraResources: [
        ...commonExtraResources,
        { from: 'out/relay', to: 'relay' },
-@@ -1242,8 +1244,9 @@ module.exports = {
+@@ -1241,8 +1243,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -110,7 +110,7 @@ index f1ee45359..07d927fa8 100644
 +  return updater
  }
 diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
-index 64a429ade..c3f37beca 100644
+index 0ce34068e..e3f07791a 100644
 --- a/src/main/updater/lifecycle/updater-setup.ts
 +++ b/src/main/updater/lifecycle/updater-setup.ts
 @@ -1,6 +1,7 @@
@@ -118,20 +118,18 @@ index 64a429ade..c3f37beca 100644
  import type { BrowserWindow } from 'electron'
  import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 +import { APP_UPDATE_RELEASE_REPO } from '../../../shared/updater/release-channel'
- import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
  import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
  import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
-@@ -230,7 +231,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
+ import {
+@@ -253,7 +254,7 @@ export class UpdaterSetup {
+ 
      // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
-     if (this.activeUpdateSource === 'release') {
-       autoUpdater.setFeedURL(
--        getGenericUpdateFeedOptions('https://github.com/stablyai/orca/releases/latest/download')
-+        getGenericUpdateFeedOptions(
-+          `https://github.com/${APP_UPDATE_RELEASE_REPO}/releases/latest/download`
-+        )
-       )
+     if (feed.source === 'release') {
+-      feed.pointAt('https://github.com/stablyai/orca/releases/latest/download')
++      feed.pointAt(`https://github.com/${APP_UPDATE_RELEASE_REPO}/releases/latest/download`)
      }
-     if (this.autoUpdaterInitialized) {
+     if (this.isInitialized) {
+       return
 diff --git a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 index c880175e7..b985e5ed4 100644
 --- a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
