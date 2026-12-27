@@ -94,7 +94,7 @@ index 6e1044c7d..24fbfc50f 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
-index 460561e53..bc7d184af 100644
+index 4860c3816..54d920a4f 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
 @@ -13,6 +13,7 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'

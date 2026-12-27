@@ -23,7 +23,7 @@ badge and use keys prefixed with orcaPatched so they never collide with
 upstream settings. Folder cards and task-folder panels keep the single
 scrolling list.
 ---
- .../source-control/listing/branch-section.tsx | 106 +++---
+ .../source-control/listing/branch-section.tsx | 112 +++---
  .../listing/uncommitted-sections.tsx          |  74 ++--
  .../orca-patched/section-layout-context.ts    |  16 +
  .../section-layout-measure.test.ts            |  35 ++
@@ -38,7 +38,7 @@ scrolling list.
  .../orca-patched/OrcaPatchedSettings.tsx      |  77 +++++
  src/shared/settings/global-settings-base.ts   |   2 +
  .../settings/orca-patched-settings-types.ts   |  11 +
- 15 files changed, 859 insertions(+), 239 deletions(-)
+ 15 files changed, 862 insertions(+), 242 deletions(-)
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
@@ -49,13 +49,13 @@ scrolling list.
  create mode 100644 src/shared/settings/orca-patched-settings-types.ts
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
-index e65947756..c947776c1 100644
+index 50c80e7ab..2efef7a6d 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
 @@ -13,6 +13,7 @@ import { SectionHeader } from './section-header'
  import { formatSourceControlRefLabel } from '../panel/branch-context-stats'
  import { SourceControlBranchTreeDirectoryRow } from './tree-directory-rows'
- import { VirtualizedList } from '../../../ui/virtualized-list'
+ import { SourceControlFileList } from './file-list'
 +import { OrcaPatchedSection, OrcaPatchedSectionBody } from '../orca-patched/section-layout'
  
  const getTreeRowKey = (node: SourceControlTreeNode<GitBranchChangeEntry, 'branch'>): string =>
@@ -69,14 +69,16 @@ index e65947756..c947776c1 100644
        <SectionHeader
          label={label}
          count={fileCount}
-@@ -119,65 +120,70 @@ export function SourceControlBranchSection({
+@@ -119,67 +120,72 @@ export function SourceControlBranchSection({
            ) : undefined
          }
        />
 -      {!collapsed &&
 -        (children ??
 -          (sourceControlViewMode === 'tree' ? (
--            <VirtualizedList
+-            <SourceControlFileList
+-              worktreeId={currentWorktreeId}
+-              connectionId={activeConnectionId}
 -              rows={visibleBranchTreeRows}
 -              scrollElement={fileListScrollElement}
 -              fixedRowHeight
@@ -88,7 +90,9 @@ index e65947756..c947776c1 100644
 +          {(scrollElement) =>
 +            children ??
 +            (sourceControlViewMode === 'tree' ? (
-+              <VirtualizedList
++              <SourceControlFileList
++                worktreeId={currentWorktreeId}
++                connectionId={activeConnectionId}
 +                rows={visibleBranchTreeRows}
 +                scrollElement={scrollElement}
 +                fixedRowHeight
@@ -117,7 +121,6 @@ index e65947756..c947776c1 100644
 +                      depth={node.depth}
 +                      isOpenFile={activeOpenRowKeys.has(node.key)}
 +                      onRevealInExplorer={revealInExplorer}
-+                      connectionId={activeConnectionId}
 +                      onOpen={openEntry}
 +                      commentCount={getDiffCommentCount(node.entry.path)}
 +                      workingFileAbsent={workingTreeAbsentPaths.has(node.entry.path)}
@@ -129,7 +132,9 @@ index e65947756..c947776c1 100644
 +                }}
 +              />
 +            ) : (
-+              <VirtualizedList
++              <SourceControlFileList
++                worktreeId={currentWorktreeId}
++                connectionId={activeConnectionId}
 +                rows={filteredBranchEntries}
 +                scrollElement={scrollElement}
 +                fixedRowHeight
@@ -146,7 +151,6 @@ index e65947756..c947776c1 100644
 -                    depth={node.depth}
 -                    isOpenFile={activeOpenRowKeys.has(node.key)}
                      onRevealInExplorer={revealInExplorer}
-                     connectionId={activeConnectionId}
                      onOpen={openEntry}
 -                    commentCount={getDiffCommentCount(node.entry.path)}
 -                    workingFileAbsent={workingTreeAbsentPaths.has(node.entry.path)}
@@ -158,7 +162,9 @@ index e65947756..c947776c1 100644
 -              }}
 -            />
 -          ) : (
--            <VirtualizedList
+-            <SourceControlFileList
+-              worktreeId={currentWorktreeId}
+-              connectionId={activeConnectionId}
 -              rows={filteredBranchEntries}
 -              scrollElement={fileListScrollElement}
 -              fixedRowHeight
@@ -171,7 +177,6 @@ index e65947756..c947776c1 100644
 -                  currentWorktreeId={currentWorktreeId}
 -                  worktreePath={worktreePath}
 -                  onRevealInExplorer={revealInExplorer}
--                  connectionId={activeConnectionId}
 -                  onOpen={openEntry}
 -                  commentCount={getDiffCommentCount(entry.path)}
 -                  workingFileAbsent={workingTreeAbsentPaths.has(entry.path)}
@@ -1197,7 +1202,7 @@ index f74ea87b2..2cf5ef7b6 100644
          <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
        ) : null}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-index d1843f635..316e849c3 100644
+index 49b23ff07..01117c113 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 @@ -219,6 +219,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
@@ -1209,7 +1214,7 @@ index d1843f635..316e849c3 100644
          </div>
  
 diff --git a/src/renderer/src/components/settings/general/GeneralPane.tsx b/src/renderer/src/components/settings/general/GeneralPane.tsx
-index 2bfb1af2f..37319542c 100644
+index f25ca6637..6bfb0b3e5 100644
 --- a/src/renderer/src/components/settings/general/GeneralPane.tsx
 +++ b/src/renderer/src/components/settings/general/GeneralPane.tsx
 @@ -40,6 +40,7 @@ import {
@@ -1316,7 +1321,7 @@ index 000000000..7ce93cfdd
 +  )
 +}
 diff --git a/src/shared/settings/global-settings-base.ts b/src/shared/settings/global-settings-base.ts
-index fd5976a4d..5bb3fe462 100644
+index 05338ba7b..ae0a5e478 100644
 --- a/src/shared/settings/global-settings-base.ts
 +++ b/src/shared/settings/global-settings-base.ts
 @@ -45,6 +45,7 @@ import type { AgentWorkspaceTrustSettings } from '../agent-launch/permissions/ag
@@ -1327,7 +1332,7 @@ index fd5976a4d..5bb3fe462 100644
  import type { WorkspaceBoardRolloutSettings } from './workspace-board-availability'
  import type { WorkspaceCleanupPolicySettings } from '../workspace-cleanup/workspace-cleanup-policy'
  import type { PRAutoRefreshSettings } from '../source-control/hosted-review/review-refresh-policy'
-@@ -133,6 +134,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
+@@ -134,6 +135,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
    ManagedAccountNameSettings &
    NewTabMenuSettings &
    UiLanguageSettings &

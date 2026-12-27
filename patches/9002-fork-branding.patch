@@ -58,7 +58,7 @@ index 47459a99c..09abefdfa 100644
            ] satisfies Electron.MenuItemConstructorOptions[]))
      ]
 diff --git a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
-index 4ec00c7d5..c5b6e3bf9 100644
+index 6acec0b81..55ed30229 100644
 --- a/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
 +++ b/src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx
 @@ -167,6 +167,10 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
@@ -73,10 +73,10 @@ index 4ec00c7d5..c5b6e3bf9 100644
                <TooltipTrigger asChild>
                  <button
 diff --git a/src/renderer/src/assets/main.css b/src/renderer/src/assets/main.css
-index 9107ff899..3fc29c6f9 100644
+index 71b0a292d..7d829f220 100644
 --- a/src/renderer/src/assets/main.css
 +++ b/src/renderer/src/assets/main.css
-@@ -2829,6 +2829,26 @@ html.native-shell body > .status-bar-change-notice-card {
+@@ -2849,6 +2849,26 @@ html.native-shell body > .status-bar-change-notice-card {
    opacity: 0.75;
  }
  
