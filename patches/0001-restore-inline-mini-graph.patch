@@ -354,10 +354,10 @@ index 64838daf4..f74ea87b2 100644
          // Height is fitted by useStickyFilterScroll so the stuck header never moves while filtering.
          <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-index a554d2bcb..49b23ff07 100644
+index 48f9a91e4..eea87d421 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-@@ -5,6 +5,7 @@ import { SourceControlNotesShelf } from '../notes/notes-shelf'
+@@ -8,6 +8,7 @@ import { SourceControlNotesShelf } from '../notes/notes-shelf'
  import { SourceControlPanelContent } from './panel-content'
  import { SourceControlPanelDialogs } from './panel-dialogs'
  import { SourceControlChangeScopeBar } from './change-scope-bar'
@@ -365,7 +365,7 @@ index a554d2bcb..49b23ff07 100644
  import { GitGraphOpenButton, useGitGraphSupport } from '../sync/git-graph-open-button'
  import type { SourceControlRowOpenEvent } from '../listing/split-open'
  import { openGitGraph } from '@/lib/source-control/graph/git-graph-tab'
-@@ -122,6 +123,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
+@@ -126,6 +127,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
      />
    ) : null
  
@@ -385,7 +385,7 @@ index a554d2bcb..49b23ff07 100644
    return (
      <>
        <div
-@@ -201,7 +215,11 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
+@@ -219,7 +233,11 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
              projectId={props.activeWorktree.projectId}
              hostId={props.activeWorktree.hostId}
            />
@@ -397,7 +397,7 @@ index a554d2bcb..49b23ff07 100644
 +          />
          </div>
  
-         {selectedKeys.size > 0 && (
+         <Collapse open={selectedKeys.size > 0} className="shrink-0">
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 index 5ec5694b7..d3f5ec5c7 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
@@ -474,165 +474,165 @@ index c2d868e26..8d869cb07 100644
      setFilterExpanded,
      setFilterQuery,
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index cf2adb67e..16c8cd0e9 100644
+index 10a685a1b..77f24a927 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17584,7 +17584,9 @@
-             "operationRunUnknown": "Es ist nicht erkennbar, welcher Lauf angehalten ist, daher ist „Abbrechen“ hier deaktiviert. Aktualisiere die Quellcodeverwaltung oder brich ihn im Terminal ab.",
-             "generateCommitFailed": "Commit-Nachricht konnte nicht generiert werden",
-             "loadCommitsFailed": "Commits konnten nicht geladen werden",
--            "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert."
-+            "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
+@@ -17642,7 +17642,9 @@
+             "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
+             "compareUnavailableWith": "Vergleich mit {{ref}} nicht möglich",
+             "compareBaseNotFound": "{{ref}} wurde nicht gefunden",
+-            "compareUnbornHead": "Dieser Branch hat noch keine Commits"
++            "compareUnbornHead": "Dieser Branch hat noch keine Commits",
 +            "commitsSection": "Commits",
 +            "commitsSectionShowCommit": "Änderungen in Commit {{value0}} anzeigen: {{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 9a5a54e33..6eba60311 100644
+index 37a0fcbf5..935e4bce4 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17623,7 +17623,9 @@
-             "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
-             "generateCommitFailed": "Failed to generate commit message",
-             "loadCommitsFailed": "Failed to load commits",
--            "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash."
-+            "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
+@@ -17656,7 +17656,9 @@
+             "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
+             "compareUnavailableWith": "Can't compare with {{ref}}",
+             "compareBaseNotFound": "{{ref}} was not found",
+-            "compareUnbornHead": "This branch has no commits yet"
++            "compareUnbornHead": "This branch has no commits yet",
 +            "commitsSection": "Commits",
 +            "commitsSectionShowCommit": "Show changes in commit {{value0}}: {{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 287ef51f1..7c58cd160 100644
+index cc6860f7e..399075571 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16712,7 +16712,9 @@
-             "operationRunUnknown": "No se puede saber qué ejecución está en pausa, así que Abortar no está disponible aquí. Actualiza el control de código fuente o abórtala en una terminal.",
-             "generateCommitFailed": "Error al generar el mensaje de commit",
-             "loadCommitsFailed": "Error al cargar los commits",
--            "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash."
-+            "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
+@@ -16735,7 +16735,9 @@
+             "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
+             "compareUnavailableWith": "No se puede comparar con {{ref}}",
+             "compareBaseNotFound": "No se encontró {{ref}}",
+-            "compareUnbornHead": "Esta rama aún no tiene commits"
++            "compareUnbornHead": "Esta rama aún no tiene commits",
 +            "commitsSection": "Commits",
 +            "commitsSectionShowCommit": "Mostrar cambios del commit {{value0}}: {{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 03af64fcd..5d8a2a1dd 100644
+index cfa9e2953..e100a3183 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17369,7 +17369,9 @@
-             "operationRunUnknown": "Impossible de savoir quelle exécution est en pause : Abandonner est désactivé ici. Actualisez le contrôle de code source ou abandonnez-la dans un terminal.",
-             "generateCommitFailed": "Échec de la génération du message de commit",
-             "loadCommitsFailed": "Échec du chargement des commits",
--            "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash."
-+            "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
+@@ -17395,7 +17395,9 @@
+             "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
+             "compareUnavailableWith": "Impossible de comparer avec {{ref}}",
+             "compareBaseNotFound": "{{ref}} est introuvable",
+-            "compareUnbornHead": "Cette branche n’a encore aucun commit"
++            "compareUnbornHead": "Cette branche n’a encore aucun commit",
 +            "commitsSection": "Commits",
 +            "commitsSectionShowCommit": "Afficher les modifications du commit {{value0}} : {{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index c32b4f5ce..214795b93 100644
+index 0f589290c..b123cf1d0 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16441,7 +16441,9 @@
-             "clearNotesFromFile_one": "{{path}} から {{count}} 件のメモを消去しますか？",
-             "generateCommitFailed": "コミットメッセージの生成に失敗しました",
-             "loadCommitsFailed": "コミットの読み込みに失敗しました",
--            "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。"
-+            "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
+@@ -16470,7 +16470,9 @@
+             "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
+             "compareUnavailableWith": "{{ref}} と比較できません",
+             "compareBaseNotFound": "{{ref}} が見つかりませんでした",
+-            "compareUnbornHead": "このブランチにはまだコミットがありません"
++            "compareUnbornHead": "このブランチにはまだコミットがありません",
 +            "commitsSection": "コミット",
 +            "commitsSectionShowCommit": "コミット {{value0}} の変更を表示: {{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index 5c3be6302..deb33fcd0 100644
+index ae2cb3df6..d6250532d 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16447,7 +16447,9 @@
-             "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로고침하거나 터미널에서 중단하세요.",
-             "generateCommitFailed": "커밋 메시지를 생성하지 못했습니다",
-             "loadCommitsFailed": "커밋을 불러오지 못했습니다",
--            "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다."
-+            "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
+@@ -16472,7 +16472,9 @@
+             "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
+             "compareUnavailableWith": "{{ref}}와(과) 비교할 수 없습니다",
+             "compareBaseNotFound": "{{ref}}을(를) 찾을 수 없습니다",
+-            "compareUnbornHead": "이 브랜치에는 아직 커밋이 없습니다"
++            "compareUnbornHead": "이 브랜치에는 아직 커밋이 없습니다",
 +            "commitsSection": "커밋",
 +            "commitsSectionShowCommit": "{{value0}} 커밋의 변경 사항 보기: {{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 61cb96c96..306a8531d 100644
+index 61f17b5ba..c775132de 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13728,7 +13728,9 @@
-             "operationRunUnknown": "Não é possível saber qual execução está pausada, então Abortar está desativado aqui. Atualize o controle de código-fonte ou aborte-a em um terminal.",
-             "generateCommitFailed": "Falha ao gerar mensagem de commit",
-             "loadCommitsFailed": "Falha ao carregar commits",
--            "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash."
-+            "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
+@@ -13846,7 +13846,9 @@
+             "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
+             "compareUnavailableWith": "Não é possível comparar com {{ref}}",
+             "compareBaseNotFound": "{{ref}} não foi encontrado",
+-            "compareUnbornHead": "Este branch ainda não tem commits"
++            "compareUnbornHead": "Este branch ainda não tem commits",
 +            "commitsSection": "Commits",
 +            "commitsSectionShowCommit": "Mostrar alterações do commit {{value0}}: {{value1}}"
            },
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 107549ff7..7bed1a041 100644
+index b848941f7..2c3c5676d 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18191,7 +18191,9 @@
-             "operationRunUnknown": "Не удаётся определить, какой запуск приостановлен, поэтому «Прервать» здесь недоступно. Обновите систему управления версиями или прервите его в терминале.",
-             "generateCommitFailed": "Не удалось сгенерировать сообщение коммита",
-             "loadCommitsFailed": "Не удалось загрузить коммиты",
--            "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash."
-+            "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
+@@ -18216,7 +18216,9 @@
+             "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
+             "compareUnavailableWith": "Невозможно сравнить с {{ref}}",
+             "compareBaseNotFound": "{{ref}} не найден",
+-            "compareUnbornHead": "В этой ветке ещё нет коммитов"
++            "compareUnbornHead": "В этой ветке ещё нет коммитов",
 +            "commitsSection": "Коммиты",
 +            "commitsSectionShowCommit": "Показать изменения в коммите {{value0}}: {{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 11dbee865..f860f0840 100644
+index e9e607f93..fde1ae11e 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17503,7 +17503,9 @@
-             "generateCommitFailed": "Commit mesajı oluşturulamadı",
-             "loadCommitsFailed": "Commit’ler yüklenemedi",
-             "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
--            "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı."
-+            "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
+@@ -17642,7 +17642,9 @@
+             "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
+             "compareUnavailableWith": "{{ref}} ile karşılaştırılamıyor",
+             "compareBaseNotFound": "{{ref}} bulunamadı",
+-            "compareUnbornHead": "Bu branch'te henüz commit yok"
++            "compareUnbornHead": "Bu branch'te henüz commit yok",
 +            "commitsSection": "Commit'ler",
 +            "commitsSectionShowCommit": "{{value0}} commit'indeki değişiklikleri göster: {{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index d2eff1555..3dc8d22e5 100644
+index 14ca667f7..84ed4bcbd 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17609,7 +17609,9 @@
-             "clearNotesFromFile_one": "清除 {{path}} 中的 {{count}} 則筆記？",
-             "generateCommitFailed": "無法產生提交訊息",
-             "loadCommitsFailed": "無法載入提交記錄",
--            "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在儲藏中。"
-+            "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在儲藏中。",
+@@ -17641,7 +17641,9 @@
+             "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在貯存區中。",
+             "compareUnavailableWith": "無法與 {{ref}} 比較",
+             "compareBaseNotFound": "找不到 {{ref}}",
+-            "compareUnbornHead": "此分支上還沒有提交"
++            "compareUnbornHead": "此分支上還沒有提交",
 +            "commitsSection": "提交",
 +            "commitsSectionShowCommit": "顯示提交 {{value0}} 中的變更：{{value1}}"
            },
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index afa998bb8..29f292ebd 100644
+index ca1bc483e..32b257394 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16465,7 +16465,9 @@
-             "clearNotesFromFile_one": "要清除 {{path}} 中的 {{count}} 条备注吗？",
-             "generateCommitFailed": "生成提交信息失败",
-             "loadCommitsFailed": "加载提交记录失败",
--            "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。"
-+            "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
+@@ -16472,7 +16472,9 @@
+             "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
+             "compareUnavailableWith": "无法与 {{ref}} 比较",
+             "compareBaseNotFound": "未找到 {{ref}}",
+-            "compareUnbornHead": "此分支尚无提交"
++            "compareUnbornHead": "此分支尚无提交",
 +            "commitsSection": "提交",
 +            "commitsSectionShowCommit": "显示提交 {{value0}} 中的更改：{{value1}}"
            },
@@ -907,12 +907,12 @@ index 714d498ef..554a8bd7c 100644
              const item = viewModel.historyItem
              const selected = item.id === selectedId
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 16c8cd0e9..3f675e5bb 100644
+index 77f24a927..7effd99c5 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17586,7 +17586,8 @@
-             "loadCommitsFailed": "Commits konnten nicht geladen werden",
-             "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
+@@ -17644,7 +17644,8 @@
+             "compareBaseNotFound": "{{ref}} wurde nicht gefunden",
+             "compareUnbornHead": "Dieser Branch hat noch keine Commits",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Änderungen in Commit {{value0}} anzeigen: {{value1}}"
 +            "commitsSectionShowCommit": "Änderungen in Commit {{value0}} anzeigen: {{value1}}",
@@ -921,12 +921,12 @@ index 16c8cd0e9..3f675e5bb 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 6eba60311..cbe8d9b82 100644
+index 935e4bce4..df08837c4 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17625,7 +17625,8 @@
-             "loadCommitsFailed": "Failed to load commits",
-             "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
+@@ -17658,7 +17658,8 @@
+             "compareBaseNotFound": "{{ref}} was not found",
+             "compareUnbornHead": "This branch has no commits yet",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Show changes in commit {{value0}}: {{value1}}"
 +            "commitsSectionShowCommit": "Show changes in commit {{value0}}: {{value1}}",
@@ -935,12 +935,12 @@ index 6eba60311..cbe8d9b82 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 7c58cd160..abef8d288 100644
+index 399075571..69070f1ff 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16714,7 +16714,8 @@
-             "loadCommitsFailed": "Error al cargar los commits",
-             "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
+@@ -16737,7 +16737,8 @@
+             "compareBaseNotFound": "No se encontró {{ref}}",
+             "compareUnbornHead": "Esta rama aún no tiene commits",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Mostrar cambios del commit {{value0}}: {{value1}}"
 +            "commitsSectionShowCommit": "Mostrar cambios del commit {{value0}}: {{value1}}",
@@ -949,12 +949,12 @@ index 7c58cd160..abef8d288 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 5d8a2a1dd..391a9bc2c 100644
+index e100a3183..4105060f3 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17371,7 +17371,8 @@
-             "loadCommitsFailed": "Échec du chargement des commits",
-             "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
+@@ -17397,7 +17397,8 @@
+             "compareBaseNotFound": "{{ref}} est introuvable",
+             "compareUnbornHead": "Cette branche n’a encore aucun commit",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Afficher les modifications du commit {{value0}} : {{value1}}"
 +            "commitsSectionShowCommit": "Afficher les modifications du commit {{value0}} : {{value1}}",
@@ -963,12 +963,12 @@ index 5d8a2a1dd..391a9bc2c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index 214795b93..d561167cc 100644
+index b123cf1d0..d46515aba 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16443,7 +16443,8 @@
-             "loadCommitsFailed": "コミットの読み込みに失敗しました",
-             "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
+@@ -16472,7 +16472,8 @@
+             "compareBaseNotFound": "{{ref}} が見つかりませんでした",
+             "compareUnbornHead": "このブランチにはまだコミットがありません",
              "commitsSection": "コミット",
 -            "commitsSectionShowCommit": "コミット {{value0}} の変更を表示: {{value1}}"
 +            "commitsSectionShowCommit": "コミット {{value0}} の変更を表示: {{value1}}",
@@ -977,12 +977,12 @@ index 214795b93..d561167cc 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index deb33fcd0..fb9a4c276 100644
+index d6250532d..289873a46 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16449,7 +16449,8 @@
-             "loadCommitsFailed": "커밋을 불러오지 못했습니다",
-             "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
+@@ -16474,7 +16474,8 @@
+             "compareBaseNotFound": "{{ref}}을(를) 찾을 수 없습니다",
+             "compareUnbornHead": "이 브랜치에는 아직 커밋이 없습니다",
              "commitsSection": "커밋",
 -            "commitsSectionShowCommit": "{{value0}} 커밋의 변경 사항 보기: {{value1}}"
 +            "commitsSectionShowCommit": "{{value0}} 커밋의 변경 사항 보기: {{value1}}",
@@ -991,12 +991,12 @@ index deb33fcd0..fb9a4c276 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 306a8531d..c095c3043 100644
+index c775132de..2a78e4a43 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13730,7 +13730,8 @@
-             "loadCommitsFailed": "Falha ao carregar commits",
-             "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
+@@ -13848,7 +13848,8 @@
+             "compareBaseNotFound": "{{ref}} não foi encontrado",
+             "compareUnbornHead": "Este branch ainda não tem commits",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Mostrar alterações do commit {{value0}}: {{value1}}"
 +            "commitsSectionShowCommit": "Mostrar alterações do commit {{value0}}: {{value1}}",
@@ -1005,12 +1005,12 @@ index 306a8531d..c095c3043 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 7bed1a041..75bbdf79c 100644
+index 2c3c5676d..8985311bb 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18193,7 +18193,8 @@
-             "loadCommitsFailed": "Не удалось загрузить коммиты",
-             "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
+@@ -18218,7 +18218,8 @@
+             "compareBaseNotFound": "{{ref}} не найден",
+             "compareUnbornHead": "В этой ветке ещё нет коммитов",
              "commitsSection": "Коммиты",
 -            "commitsSectionShowCommit": "Показать изменения в коммите {{value0}}: {{value1}}"
 +            "commitsSectionShowCommit": "Показать изменения в коммите {{value0}}: {{value1}}",
@@ -1019,12 +1019,12 @@ index 7bed1a041..75bbdf79c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index f860f0840..a8f6b2f97 100644
+index fde1ae11e..54d086142 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17505,7 +17505,8 @@
-             "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
-             "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
+@@ -17644,7 +17644,8 @@
+             "compareBaseNotFound": "{{ref}} bulunamadı",
+             "compareUnbornHead": "Bu branch'te henüz commit yok",
              "commitsSection": "Commit'ler",
 -            "commitsSectionShowCommit": "{{value0}} commit'indeki değişiklikleri göster: {{value1}}"
 +            "commitsSectionShowCommit": "{{value0}} commit'indeki değişiklikleri göster: {{value1}}",
@@ -1033,12 +1033,12 @@ index f860f0840..a8f6b2f97 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index 3dc8d22e5..be93b3154 100644
+index 84ed4bcbd..be99433c0 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17611,7 +17611,8 @@
-             "loadCommitsFailed": "無法載入提交記錄",
-             "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在儲藏中。",
+@@ -17643,7 +17643,8 @@
+             "compareBaseNotFound": "找不到 {{ref}}",
+             "compareUnbornHead": "此分支上還沒有提交",
              "commitsSection": "提交",
 -            "commitsSectionShowCommit": "顯示提交 {{value0}} 中的變更：{{value1}}"
 +            "commitsSectionShowCommit": "顯示提交 {{value0}} 中的變更：{{value1}}",
@@ -1047,12 +1047,12 @@ index 3dc8d22e5..be93b3154 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index 29f292ebd..a323cc258 100644
+index 32b257394..dd0a90646 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16467,7 +16467,8 @@
-             "loadCommitsFailed": "加载提交记录失败",
-             "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
+@@ -16474,7 +16474,8 @@
+             "compareBaseNotFound": "未找到 {{ref}}",
+             "compareUnbornHead": "此分支尚无提交",
              "commitsSection": "提交",
 -            "commitsSectionShowCommit": "显示提交 {{value0}} 中的更改：{{value1}}"
 +            "commitsSectionShowCommit": "显示提交 {{value0}} 中的更改：{{value1}}",
@@ -1084,7 +1084,7 @@ page, and the section still reads only while it is open and on screen.
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/sync/git-history-hook-test-harness.tsx
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
-index d2790d132..c3ab16199 100644
+index 43f7474c1..ce205f533 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/use-file-listing.ts
 @@ -42,6 +42,7 @@ export function useSourceControlFileListing({
@@ -1153,7 +1153,7 @@ index d2790d132..c3ab16199 100644
      })
  
    const flatEntriesByKey = useMemo(() => {
-@@ -263,6 +272,7 @@ export function useSourceControlFileListing({
+@@ -264,6 +273,7 @@ export function useSourceControlFileListing({
      bulkStagePaths,
      bulkUnstagePaths,
      clearSelection,
@@ -1161,7 +1161,7 @@ index d2790d132..c3ab16199 100644
      displaySections,
      expandedSubmoduleKeys,
      fileFilterState,
-@@ -286,6 +296,7 @@ export function useSourceControlFileListing({
+@@ -288,6 +298,7 @@ export function useSourceControlFileListing({
      normalizedFilter,
      openCommittedDiff,
      pushRecovery,
@@ -2366,12 +2366,12 @@ index 000000000..e4be821c3
 +  return viewModels
 +}
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 3f675e5bb..ae92a137f 100644
+index 7effd99c5..dfc48cb44 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17586,8 +17586,15 @@
-             "loadCommitsFailed": "Commits konnten nicht geladen werden",
-             "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
+@@ -17644,8 +17644,15 @@
+             "compareBaseNotFound": "{{ref}} wurde nicht gefunden",
+             "compareUnbornHead": "Dieser Branch hat noch keine Commits",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Änderungen in Commit {{value0}} anzeigen: {{value1}}",
 -            "commitsSectionResize": "Commits-Größe ändern"
@@ -2388,12 +2388,12 @@ index 3f675e5bb..ae92a137f 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index cbe8d9b82..d1d0254bb 100644
+index df08837c4..01110474e 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17625,8 +17625,15 @@
-             "loadCommitsFailed": "Failed to load commits",
-             "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
+@@ -17658,8 +17658,15 @@
+             "compareBaseNotFound": "{{ref}} was not found",
+             "compareUnbornHead": "This branch has no commits yet",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Show changes in commit {{value0}}: {{value1}}",
 -            "commitsSectionResize": "Resize commits"
@@ -2410,12 +2410,12 @@ index cbe8d9b82..d1d0254bb 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index abef8d288..3fd0671e0 100644
+index 69070f1ff..7b2299692 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16714,8 +16714,15 @@
-             "loadCommitsFailed": "Error al cargar los commits",
-             "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
+@@ -16737,8 +16737,15 @@
+             "compareBaseNotFound": "No se encontró {{ref}}",
+             "compareUnbornHead": "Esta rama aún no tiene commits",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Mostrar cambios del commit {{value0}}: {{value1}}",
 -            "commitsSectionResize": "Cambiar el tamaño de las confirmaciones"
@@ -2432,12 +2432,12 @@ index abef8d288..3fd0671e0 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 391a9bc2c..804222f40 100644
+index 4105060f3..aa943996c 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17371,8 +17371,15 @@
-             "loadCommitsFailed": "Échec du chargement des commits",
-             "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
+@@ -17397,8 +17397,15 @@
+             "compareBaseNotFound": "{{ref}} est introuvable",
+             "compareUnbornHead": "Cette branche n’a encore aucun commit",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Afficher les modifications du commit {{value0}} : {{value1}}",
 -            "commitsSectionResize": "Redimensionner les commits"
@@ -2454,12 +2454,12 @@ index 391a9bc2c..804222f40 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index d561167cc..b31f3b2a6 100644
+index d46515aba..db623166c 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16443,8 +16443,15 @@
-             "loadCommitsFailed": "コミットの読み込みに失敗しました",
-             "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
+@@ -16472,8 +16472,15 @@
+             "compareBaseNotFound": "{{ref}} が見つかりませんでした",
+             "compareUnbornHead": "このブランチにはまだコミットがありません",
              "commitsSection": "コミット",
 -            "commitsSectionShowCommit": "コミット {{value0}} の変更を表示: {{value1}}",
 -            "commitsSectionResize": "コミットのサイズを変更"
@@ -2476,12 +2476,12 @@ index d561167cc..b31f3b2a6 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index fb9a4c276..48589d1ec 100644
+index 289873a46..47a1253b3 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16449,8 +16449,15 @@
-             "loadCommitsFailed": "커밋을 불러오지 못했습니다",
-             "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
+@@ -16474,8 +16474,15 @@
+             "compareBaseNotFound": "{{ref}}을(를) 찾을 수 없습니다",
+             "compareUnbornHead": "이 브랜치에는 아직 커밋이 없습니다",
              "commitsSection": "커밋",
 -            "commitsSectionShowCommit": "{{value0}} 커밋의 변경 사항 보기: {{value1}}",
 -            "commitsSectionResize": "커밋 크기 조정"
@@ -2498,12 +2498,12 @@ index fb9a4c276..48589d1ec 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index c095c3043..ca514b215 100644
+index 2a78e4a43..1bc4a6745 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13730,8 +13730,15 @@
-             "loadCommitsFailed": "Falha ao carregar commits",
-             "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
+@@ -13848,8 +13848,15 @@
+             "compareBaseNotFound": "{{ref}} não foi encontrado",
+             "compareUnbornHead": "Este branch ainda não tem commits",
              "commitsSection": "Commits",
 -            "commitsSectionShowCommit": "Mostrar alterações do commit {{value0}}: {{value1}}",
 -            "commitsSectionResize": "Redimensionar commits"
@@ -2520,12 +2520,12 @@ index c095c3043..ca514b215 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 75bbdf79c..a0486ea2e 100644
+index 8985311bb..45405179c 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18193,8 +18193,15 @@
-             "loadCommitsFailed": "Не удалось загрузить коммиты",
-             "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
+@@ -18218,8 +18218,15 @@
+             "compareBaseNotFound": "{{ref}} не найден",
+             "compareUnbornHead": "В этой ветке ещё нет коммитов",
              "commitsSection": "Коммиты",
 -            "commitsSectionShowCommit": "Показать изменения в коммите {{value0}}: {{value1}}",
 -            "commitsSectionResize": "Изменить размер списка коммитов"
@@ -2542,12 +2542,12 @@ index 75bbdf79c..a0486ea2e 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index a8f6b2f97..cfc4316ab 100644
+index 54d086142..2b0c082b1 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17505,8 +17505,15 @@
-             "createPrIntentAutostashConflict": "Commit edilmemiş değişiklikleriniz güncellenen branch ile çakışıyor. Çakışmaları giderin, ardından PR Oluştur'u tekrar deneyin.",
-             "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
+@@ -17644,8 +17644,15 @@
+             "compareBaseNotFound": "{{ref}} bulunamadı",
+             "compareUnbornHead": "Bu branch'te henüz commit yok",
              "commitsSection": "Commit'ler",
 -            "commitsSectionShowCommit": "{{value0}} commit'indeki değişiklikleri göster: {{value1}}",
 -            "commitsSectionResize": "Commit'leri yeniden boyutlandır"
@@ -2564,12 +2564,12 @@ index a8f6b2f97..cfc4316ab 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index be93b3154..f8ce175c2 100644
+index be99433c0..e3ed6db5e 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17611,8 +17611,15 @@
-             "loadCommitsFailed": "無法載入提交記錄",
-             "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在儲藏中。",
+@@ -17643,8 +17643,15 @@
+             "compareBaseNotFound": "找不到 {{ref}}",
+             "compareUnbornHead": "此分支上還沒有提交",
              "commitsSection": "提交",
 -            "commitsSectionShowCommit": "顯示提交 {{value0}} 中的變更：{{value1}}",
 -            "commitsSectionResize": "調整提交大小"
@@ -2586,12 +2586,12 @@ index be93b3154..f8ce175c2 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index a323cc258..c56db0827 100644
+index dd0a90646..f49e2cf4e 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16467,8 +16467,15 @@
-             "loadCommitsFailed": "加载提交记录失败",
-             "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
+@@ -16474,8 +16474,15 @@
+             "compareBaseNotFound": "未找到 {{ref}}",
+             "compareUnbornHead": "此分支尚无提交",
              "commitsSection": "提交",
 -            "commitsSectionShowCommit": "显示提交 {{value0}} 中的更改：{{value1}}",
 -            "commitsSectionResize": "调整提交大小"
