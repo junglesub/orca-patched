@@ -25,16 +25,17 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  src/main/updater/releases/updater-fallback.ts |  8 ++--
  .../releases/updater-fork-revision.test.ts    | 48 +++++++++++++++++++
  .../updater/releases/updater-fork-revision.ts | 25 ++++++++++
- .../releases/updater-latest-stable-release.ts | 10 ++--
- .../releases/updater-release-feed-fetch.ts    | 24 ++++++++--
+ .../releases/updater-latest-stable-release.ts |  7 +--
+ .../releases/updater-release-feed-fetch.ts    | 21 ++++++--
+ .../updater-release-readiness.test.ts         |  2 +-
  .../releases/updater-release-readiness.ts     |  3 +-
  src/shared/updater/release-channel.ts         |  8 ++--
- 11 files changed, 148 insertions(+), 21 deletions(-)
+ 12 files changed, 143 insertions(+), 22 deletions(-)
  create mode 100644 src/main/updater/releases/updater-fork-revision.test.ts
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index ef0d32b93..26752713e 100644
+index 94985f110..e8d0329ca 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
 @@ -169,6 +169,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
@@ -46,7 +47,7 @@ index ef0d32b93..26752713e 100644
  const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
  const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
  const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
-@@ -959,9 +961,9 @@ module.exports = {
+@@ -962,9 +964,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -58,7 +59,7 @@ index ef0d32b93..26752713e 100644
      extraResources: [
        ...commonExtraResources,
        { from: 'out/relay', to: 'relay' },
-@@ -1241,8 +1243,9 @@ module.exports = {
+@@ -1244,8 +1246,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -110,7 +111,7 @@ index f1ee45359..07d927fa8 100644
 +  return updater
  }
 diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
-index 0ce34068e..e3f07791a 100644
+index ab48e9699..eb7a0e274 100644
 --- a/src/main/updater/lifecycle/updater-setup.ts
 +++ b/src/main/updater/lifecycle/updater-setup.ts
 @@ -1,6 +1,7 @@
@@ -121,7 +122,7 @@ index 0ce34068e..e3f07791a 100644
  import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
  import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
  import {
-@@ -253,7 +254,7 @@ export class UpdaterSetup {
+@@ -257,7 +258,7 @@ export class UpdaterSetup {
  
      // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
      if (feed.source === 'release') {
@@ -255,20 +256,17 @@ index 000000000..639cfdb8b
 +  )
 +}
 diff --git a/src/main/updater/releases/updater-latest-stable-release.ts b/src/main/updater/releases/updater-latest-stable-release.ts
-index 50c26d4b8..8a3fe0d2a 100644
+index c26c5e2f3..ccd9876fd 100644
 --- a/src/main/updater/releases/updater-latest-stable-release.ts
 +++ b/src/main/updater/releases/updater-latest-stable-release.ts
-@@ -1,5 +1,8 @@
+@@ -1,5 +1,5 @@
  import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
--import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
-+import {
-+  APP_UPDATE_RELEASE_REPO,
-+  normalizeTagToVersion
-+} from '../../../shared/updater/release-channel'
+-import { normalizeTagToVersion } from '#shared/updater/release-channel'
++import { APP_UPDATE_RELEASE_REPO, normalizeTagToVersion } from '#shared/updater/release-channel'
  import { compareVersions, isPrereleaseVersion, isValidVersion } from './updater-fallback'
  import {
    getPlatformManifestStatus,
-@@ -9,7 +12,7 @@ import {
+@@ -9,7 +9,7 @@ import {
  import { raceWithAbort } from './updater-release-delay'
  import { isHeldForDaemonProtocol } from './updater-daemon-protocol-hold'
  
@@ -277,7 +275,7 @@ index 50c26d4b8..8a3fe0d2a 100644
  let inFlightLatestReleaseTag: Promise<string | null> | null = null
  
  async function resolveLatestStableTagName(signal?: AbortSignal): Promise<string | null> {
-@@ -28,7 +31,8 @@ async function resolveLatestStableTagName(signal?: AbortSignal): Promise<string
+@@ -28,7 +28,8 @@ async function resolveLatestStableTagName(signal?: AbortSignal): Promise<string
          return null
        }
        const target = new URL(response.redirectUrl, LATEST_RELEASE_URL)
@@ -288,16 +286,13 @@ index 50c26d4b8..8a3fe0d2a 100644
          return null
        }
 diff --git a/src/main/updater/releases/updater-release-feed-fetch.ts b/src/main/updater/releases/updater-release-feed-fetch.ts
-index 1e4ad8a98..313f28758 100644
+index 6364a42fb..9ffbe2a27 100644
 --- a/src/main/updater/releases/updater-release-feed-fetch.ts
 +++ b/src/main/updater/releases/updater-release-feed-fetch.ts
-@@ -1,13 +1,17 @@
+@@ -1,13 +1,14 @@
  import { getMainHttpClient } from '../../network/http-client'
--import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
-+import {
-+  APP_UPDATE_RELEASE_REPO,
-+  normalizeTagToVersion
-+} from '../../../shared/updater/release-channel'
+-import { normalizeTagToVersion } from '#shared/updater/release-channel'
++import { APP_UPDATE_RELEASE_REPO, normalizeTagToVersion } from '#shared/updater/release-channel'
  import { compareVersions, isValidVersion } from './updater-fallback'
  import { raceWithAbort, type DatedReleaseTag } from './updater-release-delay'
  import { FETCH_TIMEOUT_MS } from './updater-release-readiness'
@@ -311,8 +306,8 @@ index 1e4ad8a98..313f28758 100644
 +const TAG_HREF_RE = /href="https:\/\/github\.com\/junglesub\/orca-patched\/releases\/tag\/([^"]+)"/
  const ENTRY_UPDATED_RE = /<updated>([^<]+)<\/updated>/
  // Why: the feed is ~3 MB uncompressed and GitHub can take seconds to render it, so a total 5 s
- // deadline failed slow links mid-body (#55015). Only a body stall fails fast; retries and the
-@@ -88,10 +92,22 @@ async function fetchReleaseFeedOnce(deadline: AbortSignal): Promise<DatedRelease
+ // deadline failed slow links mid-body (#55015). Waiting for headers and retries share one budget;
+@@ -93,10 +94,22 @@ async function fetchReleaseFeedOnce(
    }
  }
  
@@ -336,8 +331,21 @@ index 1e4ad8a98..313f28758 100644
      if (!tag) {
        continue
      }
+diff --git a/src/main/updater/releases/updater-release-readiness.test.ts b/src/main/updater/releases/updater-release-readiness.test.ts
+index 419a2d125..bb99f8610 100644
+--- a/src/main/updater/releases/updater-release-readiness.test.ts
++++ b/src/main/updater/releases/updater-release-readiness.test.ts
+@@ -25,7 +25,7 @@ vi.mock('../../network/http-client', () => ({
+ const ORIGINAL_PLATFORM = process.platform
+ const ORIGINAL_ARCH = process.arch
+ const ORIGINAL_RESOURCES_PATH = process.resourcesPath
+-const RELEASES = 'https://github.com/stablyai/orca/releases'
++const RELEASES = 'https://github.com/junglesub/orca-patched/releases'
+ 
+ const tempDirs: string[] = []
+ 
 diff --git a/src/main/updater/releases/updater-release-readiness.ts b/src/main/updater/releases/updater-release-readiness.ts
-index 970a81a62..ddd7395f4 100644
+index 8b4ddee88..f43adfc91 100644
 --- a/src/main/updater/releases/updater-release-readiness.ts
 +++ b/src/main/updater/releases/updater-release-readiness.ts
 @@ -1,6 +1,7 @@
@@ -348,7 +356,7 @@ index 970a81a62..ddd7395f4 100644
    getUpdateManifestNamesForPlatform,
    WINDOWS_ARM64_UPDATE_CHANNEL,
    WINDOWS_X64_UPDATE_CHANNEL
-@@ -14,7 +15,7 @@ import { raceWithAbort } from './updater-release-delay'
+@@ -19,7 +20,7 @@ import { raceWithAbort } from './updater-release-delay'
  
  const inFlightAssetHeads = new Map<string, Promise<ReleaseReadiness>>()
  
