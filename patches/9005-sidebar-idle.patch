@@ -214,7 +214,7 @@ index 7ce93cfdd..6e1044c7d 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
-index 3d609d041..daf524657 100644
+index ea0c4ebe7..61f66e6ef 100644
 --- a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 @@ -22,6 +22,7 @@ import { WorktreeBatchWindowMenuItems } from './WorktreeBatchWindowMenuItems'
@@ -225,7 +225,7 @@ index 3d609d041..daf524657 100644
  import {
    WslMoveFolderWorkspaceMenuItem,
    WslMoveProjectMenuItem
-@@ -223,6 +224,12 @@ export function WorktreeContextMenuPopup({
+@@ -226,6 +227,12 @@ export function WorktreeContextMenuPopup({
                    )}
                  </>
                )}
@@ -239,14 +239,15 @@ index 3d609d041..daf524657 100644
                  <WorktreeStatusMenuItems
                    contextWorkspaceStatus={contextWorkspaceStatus}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx b/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
-index 4ba833883..6bc314678 100644
+index 6c2c53076..ef46e44df 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
-@@ -8,9 +8,12 @@ import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-anima
+@@ -8,10 +8,13 @@ import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-anima
  import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
  import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
  import { FilledBellIcon } from '../identity/worktree-card-glyphs'
 -import StatusIndicator from './StatusIndicator'
+ import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
  import { useWorktreeCardSlotState } from './use-worktree-card-slot-state'
  import { laneStatusWithLineage } from './worktree-card-lineage-lane-status'
 +import { useAppStore } from '@/store/index'
@@ -256,15 +257,15 @@ index 4ba833883..6bc314678 100644
  import { getEphemeralVmHostState } from '../../../../../../shared/execution-host/execution-host-health'
  import { getVmStateLabel, VmStateIcon, WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
  import type { WorktreeCardPrDisplay } from '@/lib/workspace/references/worktree-card-pr-display'
-@@ -114,6 +117,7 @@ export function WorktreeCardStatusSlot({
-   const collectionChecks = reviewChecks && reviewChecks.total > 1 ? reviewChecks : undefined
-   const isReviewStale = reviewStale || Boolean(collectionChecks?.stale)
-   const { activity, isSleeping, vmRuntime, vmWaking } = useWorktreeCardSlotState(worktreeId)
+@@ -121,6 +124,7 @@ export function WorktreeCardStatusSlot({
+     vmWaking
+   } = useWorktreeCardSlotState(worktreeId)
+   const isSleeping = useWorktreeCardTitleStatus()?.sleeping ?? workspaceSleeping
 +  const orcaPatchedIdle = useAppStore((state) => selectIsOrcaPatchedIdleWorktree(state, worktreeId))
    const status = statusOverride ?? laneStatusWithLineage(activity, lineageStatus)
    const vmState = vmRuntime ? getEphemeralVmHostState(vmRuntime.status, vmWaking) : null
    const vmFailure = vmRuntime?.failure ?? null
-@@ -207,13 +211,19 @@ export function WorktreeCardStatusSlot({
+@@ -214,13 +218,19 @@ export function WorktreeCardStatusSlot({
    ) : newCardStyle && showStatus ? (
      <>
        <span className={cn('inline-flex size-5 items-center justify-center', className)}>
@@ -285,7 +286,7 @@ index 4ba833883..6bc314678 100644
          status={status}
          aria-hidden="true"
          className={className}
-@@ -320,7 +330,12 @@ export function WorktreeCardStatusSlot({
+@@ -327,7 +337,12 @@ export function WorktreeCardStatusSlot({
                    {branchStatusIcon}
                  </span>
                ) : showStatus ? (
@@ -299,7 +300,7 @@ index 4ba833883..6bc314678 100644
                ) : (
                  <span className="sr-only">{actionLabel}</span>
                )
-@@ -337,6 +352,7 @@ export function WorktreeCardStatusSlot({
+@@ -344,6 +359,7 @@ export function WorktreeCardStatusSlot({
                    </span>
                  ) : (
                    <StatusIndicator
@@ -308,7 +309,7 @@ index 4ba833883..6bc314678 100644
                      aria-hidden="true"
                      showTooltip={false}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
-index 21715de2c..235ad9dda 100644
+index 76eb38ecf..4c8e5e095 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 +++ b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 @@ -32,7 +32,7 @@
@@ -320,7 +321,7 @@ index 21715de2c..235ad9dda 100644
      "titleIndicators": "vars.indicators && !vars.metaIndicators",
      "hasMetaRow": "!vars.hasWindowMarker && (vars.metaRow ? (vars.v2 ? vars.line2Present : vars.metaLead || vars.metaIndicators) : vars.conflict || git.cacheTimerActive)",
      "metaRowTrailing": "vars.v2 && vars.hasMetaRow",
-@@ -143,7 +143,10 @@
+@@ -148,7 +148,10 @@
                        "children": [
                          {
                            "el": "Indicators",
@@ -456,7 +457,7 @@ index 957c3c140..349bb0c0d 100644
        row.type === 'new-external-worktrees-inbox' ||
        row.type === 'pending-creation' ||
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
-index b9f02e391..df8d1b071 100644
+index d6e72efc1..09e4196a5 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
 @@ -61,6 +61,8 @@ import {
@@ -492,7 +493,7 @@ index 9b1eadad7..afdcc949b 100644
      return `host:${row.hostId}`
    }
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
-index 49c34daae..fa323f308 100644
+index d97f45923..b33e7c774 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
 @@ -32,6 +32,8 @@ import { rankDoneLane } from '../../../../../../shared/sidebar-list/sorting/done
@@ -523,7 +524,7 @@ index 49c34daae..fa323f308 100644
    // Same collapse flow as the mounted list, so shortcuts never target a row it hides.
    return hostScoped
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
-index f2618090d..88ac4253c 100644
+index 05ef072b3..8d7da5d04 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 @@ -12,6 +12,8 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -567,8 +568,8 @@ index f2618090d..88ac4253c 100644
 +    () => withOrcaPatchedIdleRows(rowPlan, orcaPatchedIdle).render(rowCollapsedGroups),
 +    [rowPlan, rowCollapsedGroups, orcaPatchedIdle]
    )
-   const { orderedHostOptions, hostDragActive, setHostDragActive, handleReorderHostSections } =
-     useHostSectionOrder(hostOptions)
+   const {
+     workspaceHostOrder,
 diff --git a/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx b/src/renderer/src/components/sidebar/worktree-list/orca-patched/IdleMenuItems.tsx
 new file mode 100644
 index 000000000..c741a3572
@@ -1630,18 +1631,18 @@ index 36f328606..29a8d7fca 100644
        })}
      </>
 diff --git a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
-index f3a2c5f5d..d3956f421 100644
+index 893b03c82..d95e3cc04 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
 @@ -13,6 +13,7 @@ const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36
- const PENDING_CREATION_ROW_HEIGHT = 56
+ const PENDING_CREATION_ROW_HEIGHT = 36
  const FOLDER_WORKSPACE_ROW_HEIGHT = 64
  const PROJECT_WINDOW_MARKER_ROW_HEIGHT = 36
 +const ORCA_PATCHED_IDLE_ROW_HEIGHT = 28
  
  export function shouldUseHeaderTopSpacing(args: {
    rows: readonly RenderRow[]
-@@ -64,6 +65,9 @@ export function estimateRenderRowSize(
+@@ -66,6 +67,9 @@ export function estimateRenderRowSize(
    if (row?.type === 'pending-creation') {
      return PENDING_CREATION_ROW_HEIGHT + 6
    }
@@ -1683,7 +1684,7 @@ index 2126fa13a..751072c07 100644
 +  worktrees?: Record<string, OrcaPatchedIdleRecord>
  }
 diff --git a/src/shared/sidebar-list/hosts/host-section-rows.ts b/src/shared/sidebar-list/hosts/host-section-rows.ts
-index f864f5b74..b8002e513 100644
+index 40b4a9758..7f2034984 100644
 --- a/src/shared/sidebar-list/hosts/host-section-rows.ts
 +++ b/src/shared/sidebar-list/hosts/host-section-rows.ts
 @@ -70,6 +70,8 @@ export function getRowHostId(row: Row, defaultHostId: ExecutionHostId): Executio

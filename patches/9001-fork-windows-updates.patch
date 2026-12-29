@@ -35,7 +35,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index 94985f110..e8d0329ca 100644
+index 47213d3bf..1c03f9213 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
 @@ -169,6 +169,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
@@ -47,7 +47,7 @@ index 94985f110..e8d0329ca 100644
  const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
  const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
  const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
-@@ -962,9 +964,9 @@ module.exports = {
+@@ -958,9 +960,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -59,7 +59,7 @@ index 94985f110..e8d0329ca 100644
      extraResources: [
        ...commonExtraResources,
        { from: 'out/relay', to: 'relay' },
-@@ -1244,8 +1246,9 @@ module.exports = {
+@@ -1237,8 +1239,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -145,7 +145,7 @@ index c880175e7..b985e5ed4 100644
  
  const LEGS = [
 diff --git a/src/main/updater/releases/updater-fallback.ts b/src/main/updater/releases/updater-fallback.ts
-index ff75a301f..cc2a1d3a9 100644
+index b1949242a..615ab5dc5 100644
 --- a/src/main/updater/releases/updater-fallback.ts
 +++ b/src/main/updater/releases/updater-fallback.ts
 @@ -5,6 +5,7 @@ import {
