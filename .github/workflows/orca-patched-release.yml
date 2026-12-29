@@ -2,7 +2,7 @@ name: Orca Patched release
 
 # Builds the latest upstream stable Orca release with patches/*.patch applied and publishes an
 # unsigned Windows x64 installer as this fork's latest GitHub Release. Installed Orca Patched apps
-# check https://github.com/junglesub/orca-patched/releases/latest/download/latest.yml for updates.
+# check https://github.com/junglesub/orca-patched/releases/latest/download/stable.yml for updates.
 # A failed apply, check or build publishes nothing and keeps the previous release as latest.
 # A push to main that changes the patches or this pipeline runs the checks and the Windows build;
 # it publishes only when the fork does not have that upstream release yet.
@@ -550,10 +550,13 @@ jobs:
           if [[ -n "$TARGET" ]]; then
             target_args=(--target "$TARGET")
           fi
+          # Since 1.4.307 the Windows x64 app reads stable.yml; earlier installs still read latest.yml.
+          cp artifacts/latest.yml artifacts/stable.yml
           gh release create "$RELEASE_TAG" \
             artifacts/orca-windows-setup.exe \
             artifacts/orca-windows-setup.exe.blockmap \
             artifacts/latest.yml \
+            artifacts/stable.yml \
             --repo "$GITHUB_REPOSITORY" \
             --title "Orca Patched $RELEASE_TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" \
@@ -570,13 +573,18 @@ jobs:
             exit 1
           fi
           for attempt in 1 2 3 4 5; do
-            if curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.yml" | grep -qx "version: $VERSION"; then
-              echo "releases/latest/download/latest.yml serves $VERSION."
+            served=true
+            for manifest in latest.yml stable.yml; do
+              curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$manifest" \
+                | grep -qx "version: $VERSION" || served=false
+            done
+            if [[ "$served" == true ]]; then
+              echo "releases/latest/download serves $VERSION in latest.yml and stable.yml."
               exit 0
             fi
             sleep $((attempt * 10))
           done
-          echo "::error::releases/latest/download/latest.yml does not serve $VERSION."
+          echo "::error::releases/latest/download does not serve $VERSION in both latest.yml and stable.yml."
           exit 1
 
   report-failure:
