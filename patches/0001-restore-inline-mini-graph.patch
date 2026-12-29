@@ -354,7 +354,7 @@ index 64838daf4..f74ea87b2 100644
          // Height is fitted by useStickyFilterScroll so the stuck header never moves while filtering.
          <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-index 48f9a91e4..eea87d421 100644
+index c6b59ab52..13c43fdbd 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 @@ -8,6 +8,7 @@ import { SourceControlNotesShelf } from '../notes/notes-shelf'
@@ -365,7 +365,7 @@ index 48f9a91e4..eea87d421 100644
  import { GitGraphOpenButton, useGitGraphSupport } from '../sync/git-graph-open-button'
  import type { SourceControlRowOpenEvent } from '../listing/split-open'
  import { openGitGraph } from '@/lib/source-control/graph/git-graph-tab'
-@@ -126,6 +127,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
+@@ -125,6 +126,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
      />
    ) : null
  
@@ -385,7 +385,7 @@ index 48f9a91e4..eea87d421 100644
    return (
      <>
        <div
-@@ -219,7 +233,11 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
+@@ -213,7 +227,11 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
              projectId={props.activeWorktree.projectId}
              hostId={props.activeWorktree.hostId}
            />
@@ -397,7 +397,7 @@ index 48f9a91e4..eea87d421 100644
 +          />
          </div>
  
-         <Collapse open={selectedKeys.size > 0} className="shrink-0">
+         {selectedKeys.size > 0 && (
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts b/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
 index 5ec5694b7..d3f5ec5c7 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/use-panel-foundation.ts
@@ -474,10 +474,10 @@ index c2d868e26..8d869cb07 100644
      setFilterExpanded,
      setFilterQuery,
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 10a685a1b..77f24a927 100644
+index 28d227404..e99b3294f 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17642,7 +17642,9 @@
+@@ -17663,7 +17663,9 @@
              "pullAutostashConflict": "Pull abgeschlossen. Deine nicht committeten Änderungen konnten nicht sauber wieder angewendet werden; sie sind im Stash gespeichert.",
              "compareUnavailableWith": "Vergleich mit {{ref}} nicht möglich",
              "compareBaseNotFound": "{{ref}} wurde nicht gefunden",
@@ -489,10 +489,10 @@ index 10a685a1b..77f24a927 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 37a0fcbf5..935e4bce4 100644
+index 84e1d6c7d..659e965b3 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17656,7 +17656,9 @@
+@@ -17695,7 +17695,9 @@
              "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
              "compareUnavailableWith": "Can't compare with {{ref}}",
              "compareBaseNotFound": "{{ref}} was not found",
@@ -504,10 +504,10 @@ index 37a0fcbf5..935e4bce4 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index cc6860f7e..399075571 100644
+index a6b1f5016..ea5b628f2 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16735,7 +16735,9 @@
+@@ -16756,7 +16756,9 @@
              "pullAutostashConflict": "Pull completado. Tus cambios sin commit no se pudieron volver a aplicar limpiamente; están guardados en el stash.",
              "compareUnavailableWith": "No se puede comparar con {{ref}}",
              "compareBaseNotFound": "No se encontró {{ref}}",
@@ -519,10 +519,10 @@ index cc6860f7e..399075571 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index cfa9e2953..e100a3183 100644
+index 1d4d9d2d8..b6986b976 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17395,7 +17395,9 @@
+@@ -17416,7 +17416,9 @@
              "pullAutostashConflict": "Pull effectué. Vos modifications non commitées n’ont pas pu être réappliquées proprement ; elles sont conservées dans le stash.",
              "compareUnavailableWith": "Impossible de comparer avec {{ref}}",
              "compareBaseNotFound": "{{ref}} est introuvable",
@@ -534,10 +534,10 @@ index cfa9e2953..e100a3183 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index 0f589290c..b123cf1d0 100644
+index b3b19bcac..6bf9710e7 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16470,7 +16470,9 @@
+@@ -16491,7 +16491,9 @@
              "pullAutostashConflict": "プルしました。未コミットの変更はきれいに再適用できず、stash に保存されています。",
              "compareUnavailableWith": "{{ref}} と比較できません",
              "compareBaseNotFound": "{{ref}} が見つかりませんでした",
@@ -549,10 +549,10 @@ index 0f589290c..b123cf1d0 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index ae2cb3df6..d6250532d 100644
+index 6a6e88e2d..e0619d208 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16472,7 +16472,9 @@
+@@ -16493,7 +16493,9 @@
              "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
              "compareUnavailableWith": "{{ref}}와(과) 비교할 수 없습니다",
              "compareBaseNotFound": "{{ref}}을(를) 찾을 수 없습니다",
@@ -564,10 +564,10 @@ index ae2cb3df6..d6250532d 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 61f17b5ba..c775132de 100644
+index 5b24161cb..344de25e9 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13846,7 +13846,9 @@
+@@ -13886,7 +13886,9 @@
              "pullAutostashConflict": "Pull concluído. Suas alterações sem commit não puderam ser reaplicadas de forma limpa; estão salvas no stash.",
              "compareUnavailableWith": "Não é possível comparar com {{ref}}",
              "compareBaseNotFound": "{{ref}} não foi encontrado",
@@ -579,10 +579,10 @@ index 61f17b5ba..c775132de 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index b848941f7..2c3c5676d 100644
+index bd0a80143..ab6618175 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18216,7 +18216,9 @@
+@@ -18237,7 +18237,9 @@
              "pullAutostashConflict": "Pull выполнен. Незакоммиченные изменения не удалось чисто применить снова; они сохранены в stash.",
              "compareUnavailableWith": "Невозможно сравнить с {{ref}}",
              "compareBaseNotFound": "{{ref}} не найден",
@@ -594,10 +594,10 @@ index b848941f7..2c3c5676d 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index e9e607f93..fde1ae11e 100644
+index 71c2297e1..adf0b68eb 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17642,7 +17642,9 @@
+@@ -17663,7 +17663,9 @@
              "pullAutostashConflict": "Pull tamamlandı. Commit edilmemiş değişiklikleriniz temiz biçimde yeniden uygulanamadı; stash içinde saklandı.",
              "compareUnavailableWith": "{{ref}} ile karşılaştırılamıyor",
              "compareBaseNotFound": "{{ref}} bulunamadı",
@@ -609,10 +609,10 @@ index e9e607f93..fde1ae11e 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index 14ca667f7..84ed4bcbd 100644
+index d5131c34d..53dd56a49 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17641,7 +17641,9 @@
+@@ -17673,7 +17673,9 @@
              "pullAutostashConflict": "已拉取。你未提交的變更無法完整套用，已保留在貯存區中。",
              "compareUnavailableWith": "無法與 {{ref}} 比較",
              "compareBaseNotFound": "找不到 {{ref}}",
@@ -624,10 +624,10 @@ index 14ca667f7..84ed4bcbd 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index ca1bc483e..32b257394 100644
+index 3fcc8cf38..40fa3a3b4 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16472,7 +16472,9 @@
+@@ -16488,7 +16488,9 @@
              "pullAutostashConflict": "已拉取。你的未提交更改未能干净地重新应用，已保存在 stash 中。",
              "compareUnavailableWith": "无法与 {{ref}} 比较",
              "compareBaseNotFound": "未找到 {{ref}}",
@@ -907,10 +907,10 @@ index 714d498ef..554a8bd7c 100644
              const item = viewModel.historyItem
              const selected = item.id === selectedId
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 77f24a927..7effd99c5 100644
+index e99b3294f..f11b186c7 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17644,7 +17644,8 @@
+@@ -17665,7 +17665,8 @@
              "compareBaseNotFound": "{{ref}} wurde nicht gefunden",
              "compareUnbornHead": "Dieser Branch hat noch keine Commits",
              "commitsSection": "Commits",
@@ -921,10 +921,10 @@ index 77f24a927..7effd99c5 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index 935e4bce4..df08837c4 100644
+index 659e965b3..a76c677db 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17658,7 +17658,8 @@
+@@ -17697,7 +17697,8 @@
              "compareBaseNotFound": "{{ref}} was not found",
              "compareUnbornHead": "This branch has no commits yet",
              "commitsSection": "Commits",
@@ -935,10 +935,10 @@ index 935e4bce4..df08837c4 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 399075571..69070f1ff 100644
+index ea5b628f2..772e0f489 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16737,7 +16737,8 @@
+@@ -16758,7 +16758,8 @@
              "compareBaseNotFound": "No se encontró {{ref}}",
              "compareUnbornHead": "Esta rama aún no tiene commits",
              "commitsSection": "Commits",
@@ -949,10 +949,10 @@ index 399075571..69070f1ff 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index e100a3183..4105060f3 100644
+index b6986b976..cc46cac3c 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17397,7 +17397,8 @@
+@@ -17418,7 +17418,8 @@
              "compareBaseNotFound": "{{ref}} est introuvable",
              "compareUnbornHead": "Cette branche n’a encore aucun commit",
              "commitsSection": "Commits",
@@ -963,10 +963,10 @@ index e100a3183..4105060f3 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index b123cf1d0..d46515aba 100644
+index 6bf9710e7..b207644e8 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16472,7 +16472,8 @@
+@@ -16493,7 +16493,8 @@
              "compareBaseNotFound": "{{ref}} が見つかりませんでした",
              "compareUnbornHead": "このブランチにはまだコミットがありません",
              "commitsSection": "コミット",
@@ -977,10 +977,10 @@ index b123cf1d0..d46515aba 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index d6250532d..289873a46 100644
+index e0619d208..ff1a13710 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16474,7 +16474,8 @@
+@@ -16495,7 +16495,8 @@
              "compareBaseNotFound": "{{ref}}을(를) 찾을 수 없습니다",
              "compareUnbornHead": "이 브랜치에는 아직 커밋이 없습니다",
              "commitsSection": "커밋",
@@ -991,10 +991,10 @@ index d6250532d..289873a46 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index c775132de..2a78e4a43 100644
+index 344de25e9..34333edf4 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13848,7 +13848,8 @@
+@@ -13888,7 +13888,8 @@
              "compareBaseNotFound": "{{ref}} não foi encontrado",
              "compareUnbornHead": "Este branch ainda não tem commits",
              "commitsSection": "Commits",
@@ -1005,10 +1005,10 @@ index c775132de..2a78e4a43 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 2c3c5676d..8985311bb 100644
+index ab6618175..4fbef25d0 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18218,7 +18218,8 @@
+@@ -18239,7 +18239,8 @@
              "compareBaseNotFound": "{{ref}} не найден",
              "compareUnbornHead": "В этой ветке ещё нет коммитов",
              "commitsSection": "Коммиты",
@@ -1019,10 +1019,10 @@ index 2c3c5676d..8985311bb 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index fde1ae11e..54d086142 100644
+index adf0b68eb..1ce0b50db 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17644,7 +17644,8 @@
+@@ -17665,7 +17665,8 @@
              "compareBaseNotFound": "{{ref}} bulunamadı",
              "compareUnbornHead": "Bu branch'te henüz commit yok",
              "commitsSection": "Commit'ler",
@@ -1033,10 +1033,10 @@ index fde1ae11e..54d086142 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index 84ed4bcbd..be99433c0 100644
+index 53dd56a49..9a3740666 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17643,7 +17643,8 @@
+@@ -17675,7 +17675,8 @@
              "compareBaseNotFound": "找不到 {{ref}}",
              "compareUnbornHead": "此分支上還沒有提交",
              "commitsSection": "提交",
@@ -1047,10 +1047,10 @@ index 84ed4bcbd..be99433c0 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index 32b257394..dd0a90646 100644
+index 40fa3a3b4..080ea31bc 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16474,7 +16474,8 @@
+@@ -16490,7 +16490,8 @@
              "compareBaseNotFound": "未找到 {{ref}}",
              "compareUnbornHead": "此分支尚无提交",
              "commitsSection": "提交",
@@ -2366,10 +2366,10 @@ index 000000000..e4be821c3
 +  return viewModels
 +}
 diff --git a/src/renderer/src/i18n/locales/de.json b/src/renderer/src/i18n/locales/de.json
-index 7effd99c5..dfc48cb44 100644
+index f11b186c7..59b45744f 100644
 --- a/src/renderer/src/i18n/locales/de.json
 +++ b/src/renderer/src/i18n/locales/de.json
-@@ -17644,8 +17644,15 @@
+@@ -17665,8 +17665,15 @@
              "compareBaseNotFound": "{{ref}} wurde nicht gefunden",
              "compareUnbornHead": "Dieser Branch hat noch keine Commits",
              "commitsSection": "Commits",
@@ -2388,10 +2388,10 @@ index 7effd99c5..dfc48cb44 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Der ausgewählte Agent konnte nicht gestartet werden.",
 diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
-index df08837c4..01110474e 100644
+index a76c677db..84beff4ea 100644
 --- a/src/renderer/src/i18n/locales/en.json
 +++ b/src/renderer/src/i18n/locales/en.json
-@@ -17658,8 +17658,15 @@
+@@ -17697,8 +17697,15 @@
              "compareBaseNotFound": "{{ref}} was not found",
              "compareUnbornHead": "This branch has no commits yet",
              "commitsSection": "Commits",
@@ -2410,10 +2410,10 @@ index df08837c4..01110474e 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Could not start the selected agent.",
 diff --git a/src/renderer/src/i18n/locales/es.json b/src/renderer/src/i18n/locales/es.json
-index 69070f1ff..7b2299692 100644
+index 772e0f489..9e3441112 100644
 --- a/src/renderer/src/i18n/locales/es.json
 +++ b/src/renderer/src/i18n/locales/es.json
-@@ -16737,8 +16737,15 @@
+@@ -16758,8 +16758,15 @@
              "compareBaseNotFound": "No se encontró {{ref}}",
              "compareUnbornHead": "Esta rama aún no tiene commits",
              "commitsSection": "Commits",
@@ -2432,10 +2432,10 @@ index 69070f1ff..7b2299692 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "No se pudo iniciar el agente seleccionado.",
 diff --git a/src/renderer/src/i18n/locales/fr.json b/src/renderer/src/i18n/locales/fr.json
-index 4105060f3..aa943996c 100644
+index cc46cac3c..836fce3c1 100644
 --- a/src/renderer/src/i18n/locales/fr.json
 +++ b/src/renderer/src/i18n/locales/fr.json
-@@ -17397,8 +17397,15 @@
+@@ -17418,8 +17418,15 @@
              "compareBaseNotFound": "{{ref}} est introuvable",
              "compareUnbornHead": "Cette branche n’a encore aucun commit",
              "commitsSection": "Commits",
@@ -2454,10 +2454,10 @@ index 4105060f3..aa943996c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Impossible de démarrer l'agent sélectionné.",
 diff --git a/src/renderer/src/i18n/locales/ja.json b/src/renderer/src/i18n/locales/ja.json
-index d46515aba..db623166c 100644
+index b207644e8..c1075b366 100644
 --- a/src/renderer/src/i18n/locales/ja.json
 +++ b/src/renderer/src/i18n/locales/ja.json
-@@ -16472,8 +16472,15 @@
+@@ -16493,8 +16493,15 @@
              "compareBaseNotFound": "{{ref}} が見つかりませんでした",
              "compareUnbornHead": "このブランチにはまだコミットがありません",
              "commitsSection": "コミット",
@@ -2476,10 +2476,10 @@ index d46515aba..db623166c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "選択した Agent を開始できませんでした。",
 diff --git a/src/renderer/src/i18n/locales/ko.json b/src/renderer/src/i18n/locales/ko.json
-index 289873a46..47a1253b3 100644
+index ff1a13710..e3f5237df 100644
 --- a/src/renderer/src/i18n/locales/ko.json
 +++ b/src/renderer/src/i18n/locales/ko.json
-@@ -16474,8 +16474,15 @@
+@@ -16495,8 +16495,15 @@
              "compareBaseNotFound": "{{ref}}을(를) 찾을 수 없습니다",
              "compareUnbornHead": "이 브랜치에는 아직 커밋이 없습니다",
              "commitsSection": "커밋",
@@ -2498,10 +2498,10 @@ index 289873a46..47a1253b3 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
 diff --git a/src/renderer/src/i18n/locales/pt.json b/src/renderer/src/i18n/locales/pt.json
-index 2a78e4a43..1bc4a6745 100644
+index 34333edf4..e982e0986 100644
 --- a/src/renderer/src/i18n/locales/pt.json
 +++ b/src/renderer/src/i18n/locales/pt.json
-@@ -13848,8 +13848,15 @@
+@@ -13888,8 +13888,15 @@
              "compareBaseNotFound": "{{ref}} não foi encontrado",
              "compareUnbornHead": "Este branch ainda não tem commits",
              "commitsSection": "Commits",
@@ -2520,10 +2520,10 @@ index 2a78e4a43..1bc4a6745 100644
            "checks": {
              "panel": {
 diff --git a/src/renderer/src/i18n/locales/ru.json b/src/renderer/src/i18n/locales/ru.json
-index 8985311bb..45405179c 100644
+index 4fbef25d0..917ce0bf8 100644
 --- a/src/renderer/src/i18n/locales/ru.json
 +++ b/src/renderer/src/i18n/locales/ru.json
-@@ -18218,8 +18218,15 @@
+@@ -18239,8 +18239,15 @@
              "compareBaseNotFound": "{{ref}} не найден",
              "compareUnbornHead": "В этой ветке ещё нет коммитов",
              "commitsSection": "Коммиты",
@@ -2542,10 +2542,10 @@ index 8985311bb..45405179c 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Не удалось запустить выбранного агента.",
 diff --git a/src/renderer/src/i18n/locales/tr.json b/src/renderer/src/i18n/locales/tr.json
-index 54d086142..2b0c082b1 100644
+index 1ce0b50db..732768a34 100644
 --- a/src/renderer/src/i18n/locales/tr.json
 +++ b/src/renderer/src/i18n/locales/tr.json
-@@ -17644,8 +17644,15 @@
+@@ -17665,8 +17665,15 @@
              "compareBaseNotFound": "{{ref}} bulunamadı",
              "compareUnbornHead": "Bu branch'te henüz commit yok",
              "commitsSection": "Commit'ler",
@@ -2564,10 +2564,10 @@ index 54d086142..2b0c082b1 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "Seçilen ajan başlatılamadı.",
 diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
-index be99433c0..e3ed6db5e 100644
+index 9a3740666..06ef19790 100644
 --- a/src/renderer/src/i18n/locales/zh-Hant.json
 +++ b/src/renderer/src/i18n/locales/zh-Hant.json
-@@ -17643,8 +17643,15 @@
+@@ -17675,8 +17675,15 @@
              "compareBaseNotFound": "找不到 {{ref}}",
              "compareUnbornHead": "此分支上還沒有提交",
              "commitsSection": "提交",
@@ -2586,10 +2586,10 @@ index be99433c0..e3ed6db5e 100644
            "SourceControlAgentActionDialog": {
              "8e856842d1": "無法啟動選定的代理程式。",
 diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
-index dd0a90646..f49e2cf4e 100644
+index 080ea31bc..febe8a79d 100644
 --- a/src/renderer/src/i18n/locales/zh.json
 +++ b/src/renderer/src/i18n/locales/zh.json
-@@ -16474,8 +16474,15 @@
+@@ -16490,8 +16490,15 @@
              "compareBaseNotFound": "未找到 {{ref}}",
              "compareUnbornHead": "此分支尚无提交",
              "commitsSection": "提交",
