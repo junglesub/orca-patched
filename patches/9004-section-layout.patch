@@ -24,21 +24,21 @@ upstream settings. Folder cards and task-folder panels keep the single
 scrolling list.
 ---
  .../source-control/listing/branch-section.tsx | 112 +++---
- .../listing/uncommitted-sections.tsx          |  74 ++--
+ .../listing/uncommitted-sections.tsx          |  80 +++--
  .../orca-patched/section-layout-context.ts    |  19 ++
  .../section-layout-measure.test.ts            |  35 ++
  .../orca-patched/section-layout-measure.ts    | 118 +++++++
  .../orca-patched/section-layout-menu-item.tsx |  31 ++
- .../orca-patched/section-layout-parts.tsx     |  85 +++++
+ .../orca-patched/section-layout-parts.tsx     |  91 +++++
  .../orca-patched/section-layout.tsx           | 210 ++++++++++++
  .../panel/header-overflow-menu.tsx            |   7 +
- .../source-control/panel/panel-content.tsx    | 320 +++++++++---------
+ .../source-control/panel/panel-content.tsx    | 322 +++++++++---------
  .../source-control/panel/panel-ready.tsx      |   1 +
  .../settings/general/GeneralPane.tsx          |   6 +
  .../orca-patched/OrcaPatchedSettings.tsx      |  77 +++++
  src/shared/settings/global-settings-base.ts   |   2 +
  .../settings/orca-patched-settings-types.ts   |  11 +
- 15 files changed, 866 insertions(+), 242 deletions(-)
+ 15 files changed, 879 insertions(+), 243 deletions(-)
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-context.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.test.ts
  create mode 100644 src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-measure.ts
@@ -195,7 +195,7 @@ index 50c80e7ab..2efef7a6d 100644
    )
  }
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
-index 59e4b86e6..9c72337d2 100644
+index c4edb416c..72c8b135d 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
 @@ -14,6 +14,7 @@ import {
@@ -206,16 +206,22 @@ index 59e4b86e6..9c72337d2 100644
  import { useIsSourceControlCard } from '../panel/worktree-scope'
  import {
    getSourceControlSectionViewAction,
-@@ -110,7 +111,7 @@ export function SourceControlUncommittedSections(props: {
+@@ -116,7 +117,13 @@ export function SourceControlUncommittedSections(props: {
          const sectionLabel = id === 'conflicts' ? CONFLICTS_SECTION_LABEL : SECTION_LABELS[area]
          const sectionViewAction = getSourceControlSectionViewAction(actionSection)
          return (
--          <div key={id}>
-+          <OrcaPatchedSection key={id} sectionKey={id} collapsed={isCollapsed}>
+-          <div key={id} data-source-control-section={id} onClickCapture={rememberRowAction}>
++          <OrcaPatchedSection
++            key={id}
++            sectionKey={id}
++            collapsed={isCollapsed}
++            data-source-control-section={id}
++            onClickCapture={rememberRowAction}
++          >
              <SectionHeader
                label={t(sectionLabel.key, sectionLabel.fallback)}
                count={items.length}
-@@ -184,40 +185,45 @@ export function SourceControlUncommittedSections(props: {
+@@ -190,40 +197,45 @@ export function SourceControlUncommittedSections(props: {
                }
              />
              {!isCollapsed && (
@@ -523,10 +529,10 @@ index 000000000..1c33755cb
 +}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx
 new file mode 100644
-index 000000000..f312e4709
+index 000000000..b88115b5a
 --- /dev/null
 +++ b/src/renderer/src/components/right-sidebar/source-control/orca-patched/section-layout-parts.tsx
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,91 @@
 +// Orca Patched: a section's box and scrolling body inside the sections region; see section-layout.tsx.
 +import React, { useContext, useState } from 'react'
 +import { cn } from '@/lib/class-names'
@@ -538,8 +544,9 @@ index 000000000..f312e4709
 +  sectionKey,
 +  collapsed,
 +  className,
-+  children
-+}: {
++  children,
++  ...boxProps
++}: Omit<React.ComponentProps<'div'>, 'className' | 'children'> & {
 +  sectionKey: string
 +  collapsed: boolean
 +  className?: string
@@ -547,10 +554,15 @@ index 000000000..f312e4709
 +}): React.JSX.Element {
 +  const layout = useContext(SectionLayoutContext)
 +  if (!layout) {
-+    return <div className={className}>{children}</div>
++    return (
++      <div {...boxProps} className={className}>
++        {children}
++      </div>
++    )
 +  }
 +  return (
 +    <div
++      {...boxProps}
 +      data-patched-section={sectionKey}
 +      data-collapsed={String(collapsed)}
 +      data-testid="orca-patched-section"
@@ -854,7 +866,7 @@ index 26820cfe2..c0fdd839c 100644
                <>
                  <DropdownMenuSeparator />
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
-index f74ea87b2..2cf5ef7b6 100644
+index 9525ed3cd..be05e80c6 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-content.tsx
 @@ -15,14 +15,21 @@ import { useTranslate } from '@/i18n/use-translate'
@@ -880,7 +892,7 @@ index f74ea87b2..2cf5ef7b6 100644
    const { activeWorktree, currentWorktreeId, model, worktreePath } = props
    const embedded = useIsSourceControlCard()
    const t = useTranslate()
-@@ -188,167 +195,170 @@ export function SourceControlPanelContent({
+@@ -191,168 +198,171 @@ export function SourceControlPanelContent({
          />
        ) : null}
  
@@ -999,6 +1011,7 @@ index f74ea87b2..2cf5ef7b6 100644
 +        )}
  
 -      {scopeKind === 'uncommitted' &&
+-      model.gitStatusLoaded &&
 -      !hasUncommittedEntries &&
 -      !normalizedFilter &&
 -      statusReadError === undefined ? (
@@ -1010,6 +1023,7 @@ index f74ea87b2..2cf5ef7b6 100644
 -        </div>
 -      ) : null}
 +        {scopeKind === 'uncommitted' &&
++        model.gitStatusLoaded &&
 +        !hasUncommittedEntries &&
 +        !normalizedFilter &&
 +        statusReadError === undefined ? (
@@ -1206,10 +1220,10 @@ index f74ea87b2..2cf5ef7b6 100644
          <div ref={filterSpacerRef} aria-hidden="true" className="shrink-0" />
        ) : null}
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-index 13c43fdbd..38551f9e5 100644
+index 5b4cc22f3..3497c8940 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx
-@@ -231,6 +231,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
+@@ -239,6 +239,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
              {...props}
              fileListHeader={fileListHeader}
              fileListFooter={fileListFooter}
@@ -1325,10 +1339,10 @@ index 000000000..7ce93cfdd
 +  )
 +}
 diff --git a/src/shared/settings/global-settings-base.ts b/src/shared/settings/global-settings-base.ts
-index ed1a233d1..8657c95d3 100644
+index 10179f800..e85a32c6d 100644
 --- a/src/shared/settings/global-settings-base.ts
 +++ b/src/shared/settings/global-settings-base.ts
-@@ -47,6 +47,7 @@ import type { AgentWorkspaceTrustSettings } from '../agent-launch/permissions/ag
+@@ -48,6 +48,7 @@ import type { AgentWorkspaceTrustSettings } from '../agent-launch/permissions/ag
  import type { KeybindingGlobalSettings } from '../keybindings/global-settings'
  import type { AgentHookConsentGlobalSettings } from '../agent-hook-listener/configuration/agent-hook-consent'
  import type { FloatingWorkspaceRolloutSettings } from './floating-workspace-settings-types'
@@ -1336,14 +1350,14 @@ index ed1a233d1..8657c95d3 100644
  import type { WorkspaceBoardRolloutSettings } from './workspace-board-availability'
  import type { WorkspaceCleanupPolicySettings } from '../workspace-cleanup/workspace-cleanup-policy'
  import type { PRAutoRefreshSettings } from '../source-control/hosted-review/review-refresh-policy'
-@@ -136,6 +137,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
+@@ -140,6 +141,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
    ManagedAccountNameSettings &
    NewTabMenuSettings &
    UiLanguageSettings &
 +  OrcaPatchedSettings &
    ChatDeleteSettings &
    MobilePairingRelaySettings &
-   FloatingWorkspaceRolloutSettings &
+   CustomAcpAgentsSettings &
 diff --git a/src/shared/settings/orca-patched-settings-types.ts b/src/shared/settings/orca-patched-settings-types.ts
 new file mode 100644
 index 000000000..2126fa13a

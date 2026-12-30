@@ -214,7 +214,7 @@ index 7ce93cfdd..6e1044c7d 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
-index ea0c4ebe7..61f66e6ef 100644
+index ec7264b6e..cadc52be5 100644
 --- a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 @@ -22,6 +22,7 @@ import { WorktreeBatchWindowMenuItems } from './WorktreeBatchWindowMenuItems'
@@ -225,7 +225,7 @@ index ea0c4ebe7..61f66e6ef 100644
  import {
    WslMoveFolderWorkspaceMenuItem,
    WslMoveProjectMenuItem
-@@ -226,6 +227,12 @@ export function WorktreeContextMenuPopup({
+@@ -225,6 +226,12 @@ export function WorktreeContextMenuPopup({
                    )}
                  </>
                )}
@@ -309,7 +309,7 @@ index 6c2c53076..ef46e44df 100644
                      aria-hidden="true"
                      showTooltip={false}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
-index 76eb38ecf..4c8e5e095 100644
+index 4a46a89d2..75258e799 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 +++ b/src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json
 @@ -32,7 +32,7 @@
@@ -524,7 +524,7 @@ index d97f45923..b33e7c774 100644
    // Same collapse flow as the mounted list, so shortcuts never target a row it hides.
    return hostScoped
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
-index 05ef072b3..8d7da5d04 100644
+index b195a988a..12956670f 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 @@ -12,6 +12,8 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -1484,7 +1484,7 @@ index 30b7521e6..ce5069810 100644
          onSelect={() =>
            void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
-index dadd89e06..7c2366044 100644
+index ab13a6655..c354b83de 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
 @@ -20,6 +20,7 @@ import type {
@@ -1589,7 +1589,7 @@ index dadd89e06..7c2366044 100644
  })
  
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
-index 36f328606..29a8d7fca 100644
+index 619bd256e..2e5e1f778 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
 @@ -42,6 +42,10 @@ import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
@@ -1603,7 +1603,7 @@ index 36f328606..29a8d7fca 100644
  
  export type WorktreeVirtualRowContext = {
    dragUnitsByRow: ReadonlyMap<number, { identity: string }>
-@@ -185,6 +189,15 @@ export function renderWorktreeVirtualRow(
+@@ -203,6 +207,15 @@ export function renderWorktreeVirtualRow(
      })
    }
  
@@ -1619,7 +1619,7 @@ index 36f328606..29a8d7fca 100644
    if (row.type === 'pending-creation') {
      return renderPendingCreationVirtualRow({
        row,
-@@ -383,8 +396,9 @@ export function renderWorktreeVirtualRows(
+@@ -402,8 +415,9 @@ export function renderWorktreeVirtualRows(
        {renderActiveFamilyBackdrops(ctx, virtualItems)}
        {virtualItems.map((vItem) => {
          const row = ctx.renderRows[vItem.index]
@@ -1684,10 +1684,10 @@ index 2126fa13a..751072c07 100644
 +  worktrees?: Record<string, OrcaPatchedIdleRecord>
  }
 diff --git a/src/shared/sidebar-list/hosts/host-section-rows.ts b/src/shared/sidebar-list/hosts/host-section-rows.ts
-index 40b4a9758..7f2034984 100644
+index e53f22e04..7161519af 100644
 --- a/src/shared/sidebar-list/hosts/host-section-rows.ts
 +++ b/src/shared/sidebar-list/hosts/host-section-rows.ts
-@@ -70,6 +70,8 @@ export function getRowHostId(row: Row, defaultHostId: ExecutionHostId): Executio
+@@ -71,6 +71,8 @@ export function getRowHostId(row: Row, defaultHostId: ExecutionHostId): Executio
        return row.hostId
      case 'header':
        return row.repo ? getRepoExecutionHostIdOrDefault(row.repo, defaultHostId) : null
