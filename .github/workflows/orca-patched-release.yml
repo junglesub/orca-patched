@@ -587,6 +587,31 @@ jobs:
           echo "::error::releases/latest/download does not serve $VERSION in both latest.yml and stable.yml."
           exit 1
 
+  # Releases published before stable.yml was added have only latest.yml.
+  backfill-stable-manifest:
+    needs: detect
+    if: needs.detect.outputs.publish == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.detect.outputs.release_tag }}
+    steps:
+      - name: Add stable.yml to the current release if it is missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          if grep -qx 'stable.yml' <<<"$assets"; then
+            exit 0
+          fi
+          cd "$RUNNER_TEMP"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.yml
+          cp latest.yml stable.yml
+          gh release upload "$RELEASE_TAG" stable.yml --repo "$GITHUB_REPOSITORY"
+
   report-failure:
     needs: [detect, verify, build-windows, publish]
     if: failure()
