@@ -10,7 +10,7 @@ Orca with a few patches on top, released for Windows x64 from this repository. T
 
 Download `orca-windows-setup.exe` from the [latest release](../../releases/latest) and run it. It is built to install over an existing Orca and keep its settings and workspaces; the [install checklist](.orca-patched/windows-install-checklist.md) covers checking that first. The installer is unsigned, so Windows SmartScreen asks once (**More info → Run anyway**).
 
-After that, the app checks this repository's latest release (`releases/latest/download/latest.yml`) for updates and installs them like regular Orca updates.
+After that, the app checks this repository's latest release (`releases/latest/download/stable.yml`) for updates and installs them like regular Orca updates.
 
 ## Patches
 
@@ -31,7 +31,7 @@ After that, the app checks this repository's latest release (`releases/latest/do
 2. It checks out that version and applies `patches/*.patch` in file-name order with [`.orca-patched/scripts/apply-patches.sh`](.orca-patched/scripts/apply-patches.sh).
 3. It draws a [P] badge on the app icons with [`.orca-patched/scripts/badge-icons.py`](.orca-patched/scripts/badge-icons.py), so no icon images are stored in this repository.
 4. It typechecks, runs the unit tests for the patched areas, builds, and packages the Windows installer.
-5. It publishes a release with the same version number (for example `v1.4.298`) as the latest release, with the installer, its blockmap and `latest.yml`.
+5. It publishes a release with the same version number (for example `v1.4.298`) as the latest release, with the installer, its blockmap, `latest.yml` and `stable.yml` (the same file; 1.4.307 and later read `stable.yml`).
 
 When a push changes `patches/`, `badge-icons.py` or `ship-orcad-template.cjs` for a version that is already released, the rebuild is published as `vX.Y.Z+patched.N` (for example `v1.4.298+patched.1`), and installed apps take it as an update. Any other push for a released version runs the checks and the build without publishing. If a patch no longer applies or any check fails, nothing is published and the previous release stays latest.
 
