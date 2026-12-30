@@ -94,10 +94,10 @@ index 6e1044c7d..24fbfc50f 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
-index a43a26ec8..720479a5d 100644
+index e24afb2db..083650406 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
-@@ -15,6 +15,7 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
+@@ -16,6 +16,7 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
  import { cn } from '@/lib/class-names'
  import { useFocusedAgentPaneKey } from './focused-agent-row-highlight'
  import { CompactAgentExpansion } from './worktree-card-compact-agents'
@@ -105,7 +105,7 @@ index a43a26ec8..720479a5d 100644
  import { CompactAgentRow } from './worktree-card-compact-agent-row'
  import { ThreadAgentRow, type ThreadRowLook } from './worktree-card-thread-row'
  import { revealCompactAgentCard } from '../../worktree-list/navigation/worktree-sidebar-reveal'
-@@ -251,6 +252,7 @@ function WorktreeCardAgentsBody({
+@@ -252,6 +253,7 @@ function WorktreeCardAgentsBody({
                timerActive={expansion.compactRootListExpanded}
                root
              />

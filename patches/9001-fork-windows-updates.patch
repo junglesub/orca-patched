@@ -20,7 +20,9 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  config/electron-builder.config.cjs            | 11 +++--
  src/main/updater/electron-updater-loader.ts   | 27 ++++++++++-
+ .../lifecycle/update-downloads.test.ts        |  2 +-
  src/main/updater/lifecycle/updater-setup.ts   |  3 +-
+ .../resolve-default-release-feed.test.ts      |  2 +-
  .../updater-daemon-protocol-guard.test.ts     |  2 +-
  src/main/updater/releases/updater-fallback.ts |  8 ++--
  .../releases/updater-fork-revision.test.ts    | 48 +++++++++++++++++++
@@ -30,15 +32,15 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../updater-release-readiness.test.ts         |  2 +-
  .../releases/updater-release-readiness.ts     |  3 +-
  src/shared/updater/release-channel.ts         |  8 ++--
- 12 files changed, 143 insertions(+), 22 deletions(-)
+ 14 files changed, 145 insertions(+), 24 deletions(-)
  create mode 100644 src/main/updater/releases/updater-fork-revision.test.ts
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index 47213d3bf..1c03f9213 100644
+index f61232b09..7a6b62bb0 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
-@@ -169,6 +169,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
+@@ -170,6 +170,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
  const isWinHourly = process.env.ORCA_WIN_HOURLY === '1'
  const isWinAdhoc = process.env.ORCA_WIN_ADHOC === '1'
  const isWinDevChannel = isWinHourly || isWinAdhoc
@@ -47,7 +49,7 @@ index 47213d3bf..1c03f9213 100644
  const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
  const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
  const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
-@@ -958,9 +960,9 @@ module.exports = {
+@@ -960,9 +962,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -59,7 +61,7 @@ index 47213d3bf..1c03f9213 100644
      extraResources: [
        ...commonExtraResources,
        { from: 'out/relay', to: 'relay' },
-@@ -1237,8 +1239,9 @@ module.exports = {
+@@ -1247,8 +1249,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -110,8 +112,21 @@ index f1ee45359..07d927fa8 100644
 +  acceptForkRevisionUpdates(updater, () => app.getVersion())
 +  return updater
  }
+diff --git a/src/main/updater/lifecycle/update-downloads.test.ts b/src/main/updater/lifecycle/update-downloads.test.ts
+index e13c0c04e..304b354ce 100644
+--- a/src/main/updater/lifecycle/update-downloads.test.ts
++++ b/src/main/updater/lifecycle/update-downloads.test.ts
+@@ -87,7 +87,7 @@ const originalPlatform = process.platform
+ let updater: UpdaterSetup
+ 
+ const releaseUrl = (version: string): string =>
+-  `https://github.com/stablyai/orca/releases/download/v${version}`
++  `https://github.com/junglesub/orca-patched/releases/download/v${version}`
+ 
+ // electron-updater's own text for a missing file; it carries no error code.
+ const missingFile = (version: string): string =>
 diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
-index ab48e9699..eb7a0e274 100644
+index f92113d58..ee4584343 100644
 --- a/src/main/updater/lifecycle/updater-setup.ts
 +++ b/src/main/updater/lifecycle/updater-setup.ts
 @@ -1,6 +1,7 @@
@@ -122,7 +137,7 @@ index ab48e9699..eb7a0e274 100644
  import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
  import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
  import {
-@@ -257,7 +258,7 @@ export class UpdaterSetup {
+@@ -259,7 +260,7 @@ export class UpdaterSetup {
  
      // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
      if (feed.source === 'release') {
@@ -131,6 +146,19 @@ index ab48e9699..eb7a0e274 100644
      }
      if (this.isInitialized) {
        return
+diff --git a/src/main/updater/releases/resolve-default-release-feed.test.ts b/src/main/updater/releases/resolve-default-release-feed.test.ts
+index cc19ff3a3..83205094f 100644
+--- a/src/main/updater/releases/resolve-default-release-feed.test.ts
++++ b/src/main/updater/releases/resolve-default-release-feed.test.ts
+@@ -8,7 +8,7 @@ const { head, st, feed, rr } = vi.hoisted(() => {
+ vi.mock('./updater-release-readiness', async (o) => ({ ...(await o<typeof RR>()), ...rr }))
+ vi.mock('./updater-release-feed-fetch', () => ({ fetchReleaseFeedTags: feed }))
+ import { resolveDefaultReleaseFeed } from './resolve-default-release-feed'
+-const GH = 'https://github.com/stablyai/orca/releases'
++const GH = 'https://github.com/junglesub/orca-patched/releases'
+ const READY: RR.PlatformManifestStatus = { readiness: 'ready', daemonProtocolVersion: PROTO }
+ const p1 = { currentVersion: '1.5.0', team: undefined, includePrerelease: false }
+ const p2 = { memberChannel: null, ignoreDelay: false, getUpdateDelayDays: () => 0 }
 diff --git a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 index c880175e7..b985e5ed4 100644
 --- a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
@@ -145,7 +173,7 @@ index c880175e7..b985e5ed4 100644
  
  const LEGS = [
 diff --git a/src/main/updater/releases/updater-fallback.ts b/src/main/updater/releases/updater-fallback.ts
-index b1949242a..615ab5dc5 100644
+index 90845fba2..7b4ba109d 100644
 --- a/src/main/updater/releases/updater-fallback.ts
 +++ b/src/main/updater/releases/updater-fallback.ts
 @@ -5,6 +5,7 @@ import {
