@@ -214,7 +214,7 @@ index 7ce93cfdd..6e1044c7d 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
-index ec7264b6e..cadc52be5 100644
+index dfc1e6e07..d707a4c05 100644
 --- a/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
 @@ -22,6 +22,7 @@ import { WorktreeBatchWindowMenuItems } from './WorktreeBatchWindowMenuItems'
@@ -239,12 +239,12 @@ index ec7264b6e..cadc52be5 100644
                  <WorktreeStatusMenuItems
                    contextWorkspaceStatus={contextWorkspaceStatus}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx b/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
-index 6c2c53076..ef46e44df 100644
+index df6170818..bb565677c 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/surface/WorktreeCardStatusSlot.tsx
 @@ -8,10 +8,13 @@ import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-anima
  import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
- import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
+ import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-status-rollup'
  import { FilledBellIcon } from '../identity/worktree-card-glyphs'
 -import StatusIndicator from './StatusIndicator'
  import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
@@ -254,7 +254,7 @@ index 6c2c53076..ef46e44df 100644
 +import { selectIsOrcaPatchedIdleWorktree } from '../../worktree-list/orca-patched/idle-state'
 +// Orca Patched: an idle worktree's quiet dot becomes the idle glyph.
 +import { OrcaPatchedStatusIndicator as StatusIndicator } from '../../worktree-list/orca-patched/IdleStatusIcon'
- import { getEphemeralVmHostState } from '../../../../../../shared/execution-host/execution-host-health'
+ import { getEphemeralVmHostState } from '#shared/execution-host/execution-host-health'
  import { getVmStateLabel, VmStateIcon, WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
  import type { WorktreeCardPrDisplay } from '@/lib/workspace/references/worktree-card-pr-display'
 @@ -121,6 +124,7 @@ export function WorktreeCardStatusSlot({
@@ -457,7 +457,7 @@ index 957c3c140..349bb0c0d 100644
        row.type === 'new-external-worktrees-inbox' ||
        row.type === 'pending-creation' ||
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
-index d6e72efc1..09e4196a5 100644
+index cc066e763..f05cf4581 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
 @@ -61,6 +61,8 @@ import {
@@ -493,10 +493,10 @@ index 9b1eadad7..afdcc949b 100644
      return `host:${row.hostId}`
    }
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
-index d97f45923..b33e7c774 100644
+index d0133d730..1bdcfa22e 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
-@@ -32,6 +32,8 @@ import { rankDoneLane } from '../../../../../../shared/sidebar-list/sorting/done
+@@ -33,6 +33,8 @@ import { rankDoneLane } from '../../../../../../shared/sidebar-list/sorting/done
  import { windowProjectContentsReader } from './window-project-contents'
  import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
  import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
@@ -505,16 +505,16 @@ index d97f45923..b33e7c774 100644
  import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
  import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
  import type {
-@@ -261,7 +263,7 @@ export function computeRenderedSidebarRows(
+@@ -264,7 +266,7 @@ export function computeRenderedSidebarRows(
+   const workspaceStatuses = selectWorkspaceBoardStatuses(state)
    // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
    const hostScoped = visibleHostIdSet !== null
-   const repoOf = createHostScopedRepoOf(state.repos, repoMap)
 -  const plan = planSidebarRows({
 +  const basePlan = planSidebarRows({
      groupBy,
      sortBy,
      worktrees: rankingRows([...visibleWorktrees]),
-@@ -319,6 +321,8 @@ export function computeRenderedSidebarRows(
+@@ -322,6 +324,8 @@ export function computeRenderedSidebarRows(
          : undefined,
      hostScoped
    })
@@ -524,19 +524,19 @@ index d97f45923..b33e7c774 100644
    // Same collapse flow as the mounted list, so shortcuts never target a row it hides.
    return hostScoped
 diff --git a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
-index b195a988a..12956670f 100644
+index 91c1a7afa..440c659d2 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
-@@ -12,6 +12,8 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
- import { getLocalExecutionHostLabel } from '../../../../../../shared/execution-host/execution-host'
- import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
- import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
-+import { withOrcaPatchedIdleRows } from '../../../../../../shared/sidebar-list/orca-patched/idle-rows'
+@@ -12,6 +12,8 @@ import type { Repo } from '#shared/repository/repo-types'
+ import { getLocalExecutionHostLabel } from '#shared/execution-host/execution-host'
+ import { getHostDisplayLabelOverrides } from '#shared/execution-host/host-setting-overrides'
+ import { planSidebarRows } from '#shared/sidebar-list/sidebar-row-plan'
++import { withOrcaPatchedIdleRows } from '#shared/sidebar-list/orca-patched/idle-rows'
 +import { useOrcaPatchedIdleCollapse, useOrcaPatchedIdleSets } from '../orca-patched/idle-state'
  import { indexHiddenProjects, NO_HIDDEN_PROJECTS } from '#shared/project/catalog/hidden-projects'
- import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
+ import { createHostScopedRepoOf } from '#shared/sidebar-list/feed/sidebar-feed-index'
  import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
-@@ -204,7 +206,9 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
+@@ -206,7 +208,9 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
        hostScopedGroups
      ]
    )
@@ -547,7 +547,7 @@ index b195a988a..12956670f 100644
      occurrencePlan: rowPlan.occurrencePlan,
      hostScopedGroups,
      collapsedGroups: args.effectiveCollapsedGroups,
-@@ -224,6 +228,11 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
+@@ -226,6 +230,11 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
      folderWorkspaces: args.visibleFolderWorkspacesForRows,
      defaultHostId
    })
@@ -559,7 +559,7 @@ index b195a988a..12956670f 100644
    // Why a boolean: host status updates rebuild hostOptions and must not re-render the plan.
    const hostSectionsMayDraw = mayDrawHostSections({
      hostOptions,
-@@ -238,8 +247,8 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
+@@ -240,8 +249,8 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
      [effectiveCollapsedGroups, hostScopedGroups, hostSectionsMayDraw]
    )
    const rows: Row[] = useMemo(
@@ -1589,7 +1589,7 @@ index ab13a6655..c354b83de 100644
  })
  
 diff --git a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
-index 619bd256e..2e5e1f778 100644
+index a7406575a..810c0bcc0 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
 +++ b/src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx
 @@ -42,6 +42,10 @@ import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
@@ -1631,7 +1631,7 @@ index 619bd256e..2e5e1f778 100644
        })}
      </>
 diff --git a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
-index 893b03c82..d95e3cc04 100644
+index c95a10bac..eae06652b 100644
 --- a/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
 +++ b/src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts
 @@ -13,6 +13,7 @@ const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36

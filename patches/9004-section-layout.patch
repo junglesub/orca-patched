@@ -49,7 +49,7 @@ scrolling list.
  create mode 100644 src/shared/settings/orca-patched-settings-types.ts
 
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
-index 50c80e7ab..2efef7a6d 100644
+index 3b84b8899..eda5ed885 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/branch-section.tsx
 @@ -13,6 +13,7 @@ import { SectionHeader } from './section-header'
@@ -195,7 +195,7 @@ index 50c80e7ab..2efef7a6d 100644
    )
  }
 diff --git a/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx b/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
-index c4edb416c..72c8b135d 100644
+index 6b5a95803..cae5d72b1 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/listing/uncommitted-sections.tsx
 @@ -14,6 +14,7 @@ import {
@@ -841,7 +841,7 @@ index 000000000..d4e435893
 +export { OrcaPatchedSection, OrcaPatchedSectionBody } from './section-layout-parts'
 +export { useOrcaPatchedFixedSections } from './section-layout-context'
 diff --git a/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx b/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
-index 26820cfe2..c0fdd839c 100644
+index 321b17d44..bac22e003 100644
 --- a/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
 +++ b/src/renderer/src/components/right-sidebar/source-control/panel/header-overflow-menu.tsx
 @@ -15,6 +15,7 @@ import { useTranslate } from '@/i18n/use-translate'
@@ -1232,20 +1232,20 @@ index 5b4cc22f3..3497c8940 100644
          </div>
  
 diff --git a/src/renderer/src/components/settings/general/GeneralPane.tsx b/src/renderer/src/components/settings/general/GeneralPane.tsx
-index f25ca6637..6bfb0b3e5 100644
+index dca0e5d20..603844394 100644
 --- a/src/renderer/src/components/settings/general/GeneralPane.tsx
 +++ b/src/renderer/src/components/settings/general/GeneralPane.tsx
-@@ -40,6 +40,7 @@ import {
+@@ -41,6 +41,7 @@ import {
  } from './DefaultWorktreeHostSetting'
  import { SettingsGroup } from '../section-layout/SettingsGroup'
  import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
 +import { OrcaPatchedSettingsSection } from '../orca-patched/OrcaPatchedSettings'
  import { GeneralSearchResults } from './GeneralSearchResults'
- import { isSettingsFileActive } from '../../../../../shared/settings/settings-file/settings-file-types'
+ import { isSettingsFileActive } from '#shared/settings/settings-file/settings-file-types'
  import { getSettingsFileSearchEntry } from './settings-file-search'
-@@ -223,6 +224,11 @@ function GeneralRootSettings({
-       {aboutMatches ? (
-         <GeneralUpdateSettingsSection headerAction={<GeneralSupportStarAction />} />
+@@ -224,6 +225,11 @@ function GeneralRootSettings({
+           hostScope={hostScope}
+         />
        ) : null}
 +      <OrcaPatchedSettingsSection
 +        query={query}
@@ -1339,10 +1339,10 @@ index 000000000..7ce93cfdd
 +  )
 +}
 diff --git a/src/shared/settings/global-settings-base.ts b/src/shared/settings/global-settings-base.ts
-index 10179f800..e85a32c6d 100644
+index b0b8eb583..ca610901c 100644
 --- a/src/shared/settings/global-settings-base.ts
 +++ b/src/shared/settings/global-settings-base.ts
-@@ -48,6 +48,7 @@ import type { AgentWorkspaceTrustSettings } from '../agent-launch/permissions/ag
+@@ -49,6 +49,7 @@ import type { AgentWorkspaceTrustSettings } from '../agent-launch/permissions/ag
  import type { KeybindingGlobalSettings } from '../keybindings/global-settings'
  import type { AgentHookConsentGlobalSettings } from '../agent-hook-listener/configuration/agent-hook-consent'
  import type { FloatingWorkspaceRolloutSettings } from './floating-workspace-settings-types'
@@ -1350,7 +1350,7 @@ index 10179f800..e85a32c6d 100644
  import type { WorkspaceBoardRolloutSettings } from './workspace-board-availability'
  import type { WorkspaceCleanupPolicySettings } from '../workspace-cleanup/workspace-cleanup-policy'
  import type { PRAutoRefreshSettings } from '../source-control/hosted-review/review-refresh-policy'
-@@ -140,6 +141,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
+@@ -142,6 +143,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
    ManagedAccountNameSettings &
    NewTabMenuSettings &
    UiLanguageSettings &

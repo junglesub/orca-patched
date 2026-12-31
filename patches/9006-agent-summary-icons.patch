@@ -94,7 +94,7 @@ index 6e1044c7d..24fbfc50f 100644
    )
  }
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
-index e24afb2db..083650406 100644
+index 7d136275b..6503b6fcc 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx
 @@ -16,6 +16,7 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
@@ -709,11 +709,11 @@ index a0b085e3d..c4e67b7e9 100644
        groups={rootRows ? undefined : groups}
        unreadByPaneKey={unreadByPaneKey}
 diff --git a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
-index adec6beea..d8b0b24a4 100644
+index 9ef1d6d71..108e19da9 100644
 --- a/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
 +++ b/src/renderer/src/components/sidebar/workspace-card/activity/worktree-card-compact-agents.tsx
 @@ -2,10 +2,7 @@ import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/a
- import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
+ import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
  import React, { useCallback, useState } from 'react'
  import { ChevronDown } from 'lucide-react'
 -import { AgentStateDot } from '@/components/agent/status/AgentStateDot'

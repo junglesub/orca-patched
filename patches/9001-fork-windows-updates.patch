@@ -22,6 +22,7 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  src/main/updater/electron-updater-loader.ts   | 27 ++++++++++-
  .../lifecycle/update-downloads.test.ts        |  2 +-
  src/main/updater/lifecycle/updater-setup.ts   |  3 +-
+ .../remote-server-distribution.test.ts        |  2 +-
  .../resolve-default-release-feed.test.ts      |  2 +-
  .../updater-daemon-protocol-guard.test.ts     |  2 +-
  src/main/updater/releases/updater-fallback.ts |  8 ++--
@@ -32,15 +33,15 @@ Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
  .../updater-release-readiness.test.ts         |  2 +-
  .../releases/updater-release-readiness.ts     |  3 +-
  src/shared/updater/release-channel.ts         |  8 ++--
- 14 files changed, 145 insertions(+), 24 deletions(-)
+ 15 files changed, 146 insertions(+), 25 deletions(-)
  create mode 100644 src/main/updater/releases/updater-fork-revision.test.ts
  create mode 100644 src/main/updater/releases/updater-fork-revision.ts
 
 diff --git a/config/electron-builder.config.cjs b/config/electron-builder.config.cjs
-index f61232b09..7a6b62bb0 100644
+index d89ec27e3..c183ddaf2 100644
 --- a/config/electron-builder.config.cjs
 +++ b/config/electron-builder.config.cjs
-@@ -170,6 +170,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
+@@ -174,6 +174,8 @@ const isMacAdhoc = process.env.ORCA_MAC_ADHOC === '1'
  const isWinHourly = process.env.ORCA_WIN_HOURLY === '1'
  const isWinAdhoc = process.env.ORCA_WIN_ADHOC === '1'
  const isWinDevChannel = isWinHourly || isWinAdhoc
@@ -49,7 +50,7 @@ index f61232b09..7a6b62bb0 100644
  const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
  const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
  const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
-@@ -960,9 +962,9 @@ module.exports = {
+@@ -976,9 +978,9 @@ module.exports = {
      // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
      signtoolOptions: {
        sign: signWindowsUninstallerViaSignPath,
@@ -61,7 +62,7 @@ index f61232b09..7a6b62bb0 100644
      extraResources: [
        ...commonExtraResources,
        { from: 'out/relay', to: 'relay' },
-@@ -1247,8 +1249,9 @@ module.exports = {
+@@ -1263,8 +1265,9 @@ module.exports = {
    npmRebuild: true,
    publish: {
      provider: 'github',
@@ -113,10 +114,10 @@ index f1ee45359..07d927fa8 100644
 +  return updater
  }
 diff --git a/src/main/updater/lifecycle/update-downloads.test.ts b/src/main/updater/lifecycle/update-downloads.test.ts
-index e13c0c04e..304b354ce 100644
+index 39a62f713..7405a66d6 100644
 --- a/src/main/updater/lifecycle/update-downloads.test.ts
 +++ b/src/main/updater/lifecycle/update-downloads.test.ts
-@@ -87,7 +87,7 @@ const originalPlatform = process.platform
+@@ -90,7 +90,7 @@ const originalPlatform = process.platform
  let updater: UpdaterSetup
  
  const releaseUrl = (version: string): string =>
@@ -126,7 +127,7 @@ index e13c0c04e..304b354ce 100644
  // electron-updater's own text for a missing file; it carries no error code.
  const missingFile = (version: string): string =>
 diff --git a/src/main/updater/lifecycle/updater-setup.ts b/src/main/updater/lifecycle/updater-setup.ts
-index f92113d58..ee4584343 100644
+index 2ff6ac1d6..9acf7b4c3 100644
 --- a/src/main/updater/lifecycle/updater-setup.ts
 +++ b/src/main/updater/lifecycle/updater-setup.ts
 @@ -1,6 +1,7 @@
@@ -146,6 +147,19 @@ index f92113d58..ee4584343 100644
      }
      if (this.isInitialized) {
        return
+diff --git a/src/main/updater/releases/remote-server-distribution.test.ts b/src/main/updater/releases/remote-server-distribution.test.ts
+index db71b1dfb..8a79146d3 100644
+--- a/src/main/updater/releases/remote-server-distribution.test.ts
++++ b/src/main/updater/releases/remote-server-distribution.test.ts
+@@ -389,7 +389,7 @@ describe('remote server update distribution', () => {
+       if (url.endsWith('/releases.atom')) {
+         return new Response(atomXml, { status: 200 })
+       }
+-      if (url.includes('/repos/stablyai/orca/releases?')) {
++      if (url.includes('/repos/junglesub/orca-patched/releases?')) {
+         restCalls += 1
+         return new Response(
+           JSON.stringify([
 diff --git a/src/main/updater/releases/resolve-default-release-feed.test.ts b/src/main/updater/releases/resolve-default-release-feed.test.ts
 index cc19ff3a3..83205094f 100644
 --- a/src/main/updater/releases/resolve-default-release-feed.test.ts
@@ -160,10 +174,10 @@ index cc19ff3a3..83205094f 100644
  const p1 = { currentVersion: '1.5.0', team: undefined, includePrerelease: false }
  const p2 = { memberChannel: null, ignoreDelay: false, getUpdateDelayDays: () => 0 }
 diff --git a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
-index c880175e7..b985e5ed4 100644
+index 9bb5611c1..a4668a0a8 100644
 --- a/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
 +++ b/src/main/updater/releases/updater-daemon-protocol-guard.test.ts
-@@ -13,7 +13,7 @@ vi.mock('../../network/http-client', () => ({
+@@ -17,7 +17,7 @@ vi.mock('../../network/http-client', () => ({
  
  const ORIGINAL_PLATFORM = process.platform
  const ORIGINAL_ARCH = process.arch
@@ -360,10 +374,10 @@ index 6364a42fb..9ffbe2a27 100644
        continue
      }
 diff --git a/src/main/updater/releases/updater-release-readiness.test.ts b/src/main/updater/releases/updater-release-readiness.test.ts
-index 419a2d125..bb99f8610 100644
+index 15a947d19..48d7a1361 100644
 --- a/src/main/updater/releases/updater-release-readiness.test.ts
 +++ b/src/main/updater/releases/updater-release-readiness.test.ts
-@@ -25,7 +25,7 @@ vi.mock('../../network/http-client', () => ({
+@@ -29,7 +29,7 @@ vi.mock('../../network/http-client', () => ({
  const ORIGINAL_PLATFORM = process.platform
  const ORIGINAL_ARCH = process.arch
  const ORIGINAL_RESOURCES_PATH = process.resourcesPath
@@ -373,18 +387,17 @@ index 419a2d125..bb99f8610 100644
  const tempDirs: string[] = []
  
 diff --git a/src/main/updater/releases/updater-release-readiness.ts b/src/main/updater/releases/updater-release-readiness.ts
-index 8b4ddee88..f43adfc91 100644
+index 44764b25a..a0d94e15f 100644
 --- a/src/main/updater/releases/updater-release-readiness.ts
 +++ b/src/main/updater/releases/updater-release-readiness.ts
-@@ -1,6 +1,7 @@
- import { net } from 'electron'
+@@ -1,5 +1,6 @@
  import { parse } from 'yaml'
  import {
 +  APP_UPDATE_RELEASE_REPO,
    getUpdateManifestNamesForPlatform,
    WINDOWS_ARM64_UPDATE_CHANNEL,
    WINDOWS_X64_UPDATE_CHANNEL
-@@ -19,7 +20,7 @@ import { raceWithAbort } from './updater-release-delay'
+@@ -21,7 +22,7 @@ import { raceWithAbort } from './updater-release-delay'
  
  const inFlightAssetHeads = new Map<string, Promise<ReleaseReadiness>>()
  
